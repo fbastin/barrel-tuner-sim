@@ -33,7 +33,7 @@ L'optimisation récente du modèle de balistique interne couplée a mis en évid
     *   **Forme retenue de l'argument** : reproduire le basculement mesuré par Kolbe par un simple décalage de fréquence exigerait $\Delta f/f \approx 72\ \%$, quand un tuner de 200 g ne déplace le fondamental que de $10{,}3\ \%$ — un **facteur 7** d'écart.
     *   *Conclusion inchangée, et c'est le résultat le plus robuste du dossier* : **l'accord ne s'effectue pas sur le mode de flexion fondamental**, mais sur des modes supérieurs (modes 5 et 6, à $2271$ et $3394$ Hz), où le projectile sort après $6$ à $8$ cycles. Deux raisons indépendantes convergent : l'accélération de bouche favorise les hautes fréquences en $\omega^2$, et ces modes portent $28\ \%$ du débattement chacun contre $2\ \%$ pour le fondamental.
 2.  **La flexibilité propre du tuner-tube** :
-    *   Dans la bande spectrale utile (2-3 kHz), les tuners à tube long (type Starik de 15-30 cm) ne se comportent plus comme des masses ponctuelles rigides car ils présentent leurs propres résonances élastiques internes (vers 600 Hz). Cet effet est désormais **modélisé et quantifié** (poutre élastique dans `frame_v2.jl`/`sensitivity_coupled.jl`), et non plus seulement signalé.
+    *   Dans la bande spectrale utile (2-3 kHz), les tuners à tube long (type Starik de 15-30 cm) ne se comportent plus comme des masses ponctuelles rigides car ils présentent leurs propres résonances élastiques internes (vers 600 Hz). *(Bande et fréquence corrigées le 2026-12-10, voir la note sous l'étape 1 : l'accord est porté par les modes 3 et 4, vers 0,5 à 1,3 kHz, et le tube résonne entre 0,7 et 1,8 kHz.)* Cet effet est désormais **modélisé et quantifié** (poutre élastique dans `frame_v2.jl`/`sensitivity_coupled.jl`), et non plus seulement signalé.
 3.  **Le « mur » d'excitation était en grande partie un artefact de l'encastrement** — *(découverte du 21 juillet 2026)* :
     *   Sur le modèle **encastré** (`sensitivity_map.jl`), atteindre la cible de compensation exigeait un bras de levier de **$3{,}4$ à $13{,}8\times$** la cote physique, sur tout le domaine (longueur × amortissement) : un « mur » apparemment structurel.
     *   Mais ce modèle **supprime la rotation d'ensemble de l'arme sous le recul**, mécanisme que Kolbe désigne comme la source de la vibration. Un modèle qui la **restaure** (`sensitivity_coupled.jl` : crosse, appuis, balistique couplée, tube élastique) fait tomber ce facteur à **$1{,}2$ à $2{,}5\times$** selon l'amortissement — un **quasi-manque**, non un mur.
@@ -60,6 +60,23 @@ Pour lever ces verrous physiques, le simulateur doit évoluer selon les axes sui
 > modes parcourus six à neuf fois avant la sortie, non sur le fondamental — est
 > inchangée.
 
+> **Correction du 2026-12-10.** La conclusion de fond n'était juste qu'à moitié.
+> Les parts de 28 % des modes 5 et 6 n'avaient été calculées par aucun script ;
+> `modal_decomposition.jl` les refait de façon exacte (l'amortissement de
+> Rayleigh étant proportionnel, la somme des contributions modales redonne
+> `simulate_shot` à 1e-10 près). L'accord est porté par les **modes 3 et 4**
+> (0,5 à 1,3 kHz selon le montage, vus 1,35 et 2,6 fois avant la sortie), qui
+> font ensemble 85 à 105 % du débattement ; le mode 5 apporte jusqu'à 17 %, le
+> fondamental et les modes 6 et suivants moins de 1 %. La raison : Rayleigh, fixé
+> à 1 % sur les modes 1-2, amortit les modes 5 à 7 à 7-16 %. Le maillage n'est
+> pas en cause (0,05 % sur les fréquences entre 20 et 80 éléments) ; la théorie
+> de poutre davantage : en Timoshenko (`timoshenko_check.jl`), les modes 3 et 4
+> baissent de 1 à 2,5 % et les cotes publiées se rapprochent de la bouche de
+> 10 à 15 mm. Le point 2 ci-dessus (tube « vers 600 Hz », « bande utile
+> 2-3 kHz ») est à lire avec cette correction : l'ensemble tube résonne entre
+> 0,7 et 1,8 kHz (`flexible_tube.jl`), dans la bande des modes 3 et 4 ou juste
+> au-dessus.
+
 
 ### Étape 2 : Modélisation élastique du tuner-tube — **réalisée et composée dans le cadre unifié**
 *   **Objectif** : Remplacer l'approximation de masse ponctuelle rigide pour les tuners longs.
@@ -71,7 +88,7 @@ Pour lever ces verrous physiques, le simulateur doit évoluer selon les axes sui
 ### Étape 3 : Calibration expérimentale de l'amortissement modal ($\zeta$) — **protocole publié, mesure à faire (priorité 1)**
 *   **Objectif** : Remplacer le modèle d'amortissement de Rayleigh qui sur-amortit artificiellement les hautes fréquences.
 *   **Action** : Permettre l'attribution d'un coefficient d'amortissement modal indépendant $\zeta_n$ pour les modes élevés. Ces coefficients devront être mesurés expérimentalement par analyse modale physique (choc au marteau instrumenté et accéléromètre de bouche sur canon réel).
-*   *État* : **protocole rédigé et publié** ([protocole_amortissement](https://tireur.org/wiki/doku.php?id=technique:protocole_amortissement)). Reste un verrou majeur — l'amortissement gouverne la réachabilité — mais son statut a été **nuancé le 21 juillet 2026** par la carte couplée : même au $\zeta$ **le plus favorable** ($0{,}3\ \%$), le modèle couplé avec tube élastique reste court d'un facteur $1{,}2\times$. **$\zeta$ seul n'ouvre donc pas la compensation** ; il faudrait qu'un autre facteur (modes supérieurs mal maillés — Étape 1 — ou appui de crosse) joue *aussi* dans le bon sens. Mesurer $\zeta$ dit dans quelle région de la carte se trouve une arme réelle, sans garantir à lui seul l'accès à la compensation. Aucune mesure publiée ne couvre la bande 2–3 kHz — l'obstacle n'est pas l'instrumentation mais la *grandeur choisie* par les auteurs (caméra à $0{,}0177$ mm/pixel pour une amplitude de $3\ \mu$m, analyseur à 800 Hz).
+*   *État* : **protocole rédigé et publié** ([protocole_amortissement](https://tireur.org/wiki/doku.php?id=technique:protocole_amortissement)). Reste un verrou majeur — l'amortissement gouverne la réachabilité — mais son statut a été **nuancé le 21 juillet 2026** par la carte couplée : même au $\zeta$ **le plus favorable** ($0{,}3\ \%$), le modèle couplé avec tube élastique reste court d'un facteur $1{,}2\times$. **$\zeta$ seul n'ouvre donc pas la compensation** ; il faudrait qu'un autre facteur (modes supérieurs mal maillés — Étape 1 — ou appui de crosse) joue *aussi* dans le bon sens. Mesurer $\zeta$ dit dans quelle région de la carte se trouve une arme réelle, sans garantir à lui seul l'accès à la compensation. Aucune mesure publiée ne couvre la bande 2–3 kHz — l'obstacle n'est pas l'instrumentation mais la *grandeur choisie* par les auteurs (caméra à $0{,}0177$ mm/pixel pour une amplitude de $3\ \mu$m, analyseur à 800 Hz). *(Corrigé le 2026-12-10 : la bande qui porte l'accord est celle des modes 3 et 4, vers 0,5 à 1,3 kHz. Aucune mesure publiée n'y donne d'amortissement non plus, mais un essai au marteau ordinaire l'atteint : la lacune tient au dépouillement plus qu'à l'instrument.)*
 
 ### Étape 4 : Modélisation 3D de la dispersion
 *   **Objectif** : Simuler la dérive horizontale et la dispersion radiale en cible.

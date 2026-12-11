@@ -42,8 +42,9 @@
 # CE QUI N'EST TOUJOURS PAS DANS LE CADRE, et qu'il faut avoir en tête :
 #   • le mouvement est PLANAIRE (vertical seul) ; la bouche décrit en réalité
 #     une orbite 2D, dont la composante horizontale n'est compensée par rien ;
-#   • l'amortissement à 2-3 kHz n'est pas mesuré, et c'est le paramètre dont
-#     dépend le plus la conclusion (cf. le balayage de ζ) ;
+#   • l'amortissement des modes 3 et 4 (0,5 à 1,3 kHz), qui portent l'accord,
+#     n'est pas mesuré, et c'est le paramètre dont dépend le plus la conclusion
+#     (cf. le balayage de ζ ; modal_decomposition.jl) ;
 #   • l'excitation reste le seul moment de recul : ni gravure, ni frottement
 #     du projectile, ni frappe de percuteur.
 #

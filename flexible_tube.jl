@@ -7,21 +7,23 @@
 # tant qu'on croyait l'accord gouverné par la fondamentale du canon (35 Hz) :
 # un tube résonnant bien plus haut se comporte alors en bloc.
 #
-# La décomposition modale du 2026-07-19 a montré que l'accord se joue en réalité
-# sur des modes à 2-3 kHz. Or l'ensemble tube + masse coulissante résonne, en
-# porte-à-faux depuis la bouche :
+# L'accord se joue en réalité sur les modes 3 et 4 du canon, vers 0,5 à 1,3 kHz
+# selon le montage (modal_decomposition.jl). Jusqu'au 2026-12-10, ce commentaire
+# disait 2-3 kHz, d'après une décomposition du 2026-07-19 qu'aucun script ne
+# reproduisait. Or l'ensemble tube + masse coulissante résonne, en porte-à-faux
+# depuis la bouche :
 #
-#     50 mm / 100 g  →  5514 Hz   (au-dessus de la bande : rigide, hypothèse OK)
-#    100 mm / 100 g  →  1838 Hz   (EN PLEIN DEDANS : hypothèse fausse)
-#    150 mm / 200 g  →   728 Hz   (en dessous : le tube suit à peine le canon)
+#     50 mm / 100 g  →  5514 Hz   (bien au-dessus de la bande : rigide, hypothèse OK)
+#    100 mm / 100 g  →  1838 Hz   (au-dessus des modes 3 et 4, mais trop près : limite)
+#    150 mm / 200 g  →   728 Hz   (entre les modes 3 et 4 : hypothèse fausse)
 #
-# Aux porte-à-faux que le modèle utilise (~100-120 mm), l'hypothèse de corps
-# rigide est donc violée. Ce script remplace la masse ponctuelle par un TUBE
+# Aux porte-à-faux que le modèle utilise (65-120 mm), l'hypothèse de corps
+# rigide est donc fragile, voire violée. Ce script remplace la masse ponctuelle par un TUBE
 # ÉLASTIQUE maillé en poutre, avec la masse coulissante placée le long de ce
 # tube, et mesure l'écart.
 #
 # Le tube acier Ø40 × 1,25 mm est PLUS RAIDE que le canon (EI = 5718 contre
-# 3256 N·m²) et trois fois plus léger — ce n'est pas un détail : il ne se
+# 3248 N·m²) et trois fois plus léger — ce n'est pas un détail : il ne se
 # contente pas de suivre la bouche, il en modifie la dynamique.
 #
 # Usage :   julia flexible_tube.jl
@@ -77,8 +79,13 @@ function build_flex(m_slider, L_tube, d_slider; mat = :acier)
     return K[active, active], M[active, active], 2*N_nodes - 2   # ddl y de bouche
 end
 
+# Amortissement : celui de simulate_shot (ZETA_DEFAULT sur les deux premiers
+# modes) depuis le 2026-12-10. Il valait 0,5 % ici, si bien que la comparaison
+# « rigide contre élastique » de main() opposait aussi deux amortissements ;
+# l'effet mesuré est faible (moins de 0,05 MOA/ms sur cette comparaison).
 function shoot_flex(m_slider; L_tube = 0.12, d_slider = 0.10, h = H_OFFSET_EFF,
-                    Δt = 2e-6, t_end = 6e-3, ζ1 = 0.005, ζ2 = 0.005, mat = :acier)
+                    Δt = 2e-6, t_end = 6e-3, ζ1 = ZETA_DEFAULT, ζ2 = ZETA_DEFAULT,
+                    mat = :acier)
     Ka, Ma, dy = build_flex(m_slider, L_tube, d_slider; mat = mat)
     freqs, ωs, _ = modal_analysis(Ka, Ma; n_modes = 12)
     Ca, _, _ = rayleigh_damping(Ma, Ka, ωs[1], ωs[2], ζ1, ζ2)
@@ -100,8 +107,14 @@ function shoot_flex(m_slider; L_tube = 0.12, d_slider = 0.10, h = H_OFFSET_EFF,
         f
     end
     ts, U, V, _ = newmark_solve(Ma, Ca, Ka, F, t_end, Δt)
-    ib = argmin(abs.(ts .- kin.t_b))
-    (freqs = freqs, θ = U[dy+1, ib], θdot = moa_per_ms(V[dy+1, ib]),
+    # Lecture à t_b exact, par interpolation linéaire entre les deux pas qui
+    # l'encadrent, comme simulate_shot (point de grille le plus proche jusqu'au
+    # 2026-12-10).
+    ib = clamp(searchsortedlast(ts, kin.t_b), 1, length(ts) - 1)
+    w = (kin.t_b - ts[ib]) / (ts[ib+1] - ts[ib])
+    θb = U[dy+1, ib] + w * (U[dy+1, ib+1] - U[dy+1, ib])
+    vb = V[dy+1, ib] + w * (V[dy+1, ib+1] - V[dy+1, ib])
+    (freqs = freqs, θ = θb, θdot = moa_per_ms(vb),
      pic = maximum(abs.(moa_per_ms.(V[dy+1, :]))))
 end
 

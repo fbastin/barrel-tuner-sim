@@ -27,8 +27,9 @@
 #     reste O(10) ; dès qu'on la balaie il tombe à O(1). On rapporte donc, par ζ, la
 #     fourchette entre la MEILLEURE et la PIRE géométrie de la grille.
 #   • Modèle du tuner : masse ponctuelle RIGIDE (idéalisation) contre TUBE ÉLASTIQUE
-#     (réaliste — cf. flexible_tube.jl : dans la bande 2-3 kHz le tube fléchit et ne
-#     transmet plus le moment d'une masse rigide déportée). On calcule les DEUX cartes
+#     (réaliste — cf. flexible_tube.jl : dans la bande des modes 3 et 4, 0,5 à 1,3 kHz,
+#     qui portent l'accord, le tube fléchit et ne transmet plus le moment d'une masse
+#     rigide déportée). On calcule les DEUX cartes
 #     à budget de masse égal, et on mesure de combien le tube resserre la frontière.
 #
 # -----------------------------------------------------------------------------

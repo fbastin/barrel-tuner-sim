@@ -100,7 +100,7 @@ const N_FORE  = 8       # culasse → pointe d'avant-bras
 # masse coulisse. L'idéaliser en masse + inertie gonfle son effet d'un ordre de
 # grandeur (cf. flexible_tube.jl), parce qu'une masse rigide déportée transmet à
 # la bouche un moment `m·d·ÿ + (m d² + J)·θ̈` qu'un tube fléchissant ne transmet
-# pas — et dans la bande qui gouverne l'accord (2-3 kHz) il fléchit.
+# pas — et dans la bande qui porte l'accord (modes 3 et 4, 0,5 à 1,3 kHz) il fléchit.
 # `L_tube = 0` restitue exactement le comportement antérieur.
 const N_TUBE_EL = 6
 

@@ -242,8 +242,11 @@ const EI     = E * I_sec
 # −12,7 % pour ΔT ≈ 660 °C, valeur plausible pour leur essai.
 #
 # ORDRE DE GRANDEUR POUR NOUS. +30 à +60 °C ⇒ chute de fréquence de 0,5 à 1,1 %,
-# soit 5 à 11 % de la course qu'offre un tuner de 200 g (~10 %). L'effet est donc
-# réel mais modeste en tir de match — et déterminant en tir soutenu. Il pourrait
+# à comparer aux 20 à 30 % dont la course d'un tuner abaisse les modes 3 et 4,
+# qui portent l'accord (modal_decomposition.jl). Sur le balayage à 100 g,
+# l'optimum se rapproche de la bouche de 4 mm à +30 °C et de 8,5 mm à +60 °C,
+# pour une plage utile d'une quarantaine de millimètres (étape [D bis]). L'effet
+# est donc réel mais modeste en tir de match — et déterminant en tir soutenu. Il pourrait
 # expliquer la dérive d'un accord sur une longue série et la singularité du coup
 # à canon froid, que rien dans ce modèle ne reproduisait jusqu'ici.
 # AMORTISSEMENT (révisé le 2026-07-19 d'après le dépouillement de la littérature)
@@ -264,14 +267,21 @@ const EI     = E * I_sec
 #
 # ⚠️ LES RÉSULTATS DE CE MODÈLE EN DÉPENDENT CRITIQUEMENT, et c'est à dire :
 #
-#   ζ = 1 %  → θ̇ atteint +5,98, la cible de compensation est accessible
-#   ζ = 2 %  → θ̇ plafonne à +3,94, la cible devient INATTEIGNABLE
+#   ζ = 1 %  → θ̇ plafonne à +6,39, à 0,5 MOA/ms de la cible de compensation (6,88)
+#   ζ = 2 %  → θ̇ plafonne à +3,94, à peine plus de la moitié de la cible
 #   ζ = 5 %  → θ̇ plafonne à +2,26 et le canon nu passe POSITIF : la structure
 #              de signe mesurée par Kolbe s'inverse
 #
+# (Valeurs recalculées le 2026-12-10, tuner de 200 g ; « ζ = 1 % » affichait
+# +5,98 et « cible accessible », d'un état antérieur du modèle.) ζ s'entend ici
+# sur les modes 1 et 2 ; l'amortissement de Rayleigh le fait croître avec la
+# fréquence. À 1 %, les modes 3 et 4, qui portent l'accord, sont amortis à 2,3
+# et 4,4 %, les modes 5 à 7 à 7-16 % (modal_decomposition.jl, qui chiffre aussi
+# l'effet d'un ζ imposé mode par mode).
+#
 # Autrement dit, tout ce que ce modèle produit d'exploitable vit sur le BAS de
 # la fourchette publiée. Si l'amortissement réel d'une carabine est de 2 % ou
-# plus, ce modèle ne décrit pas la compensation positive. Deux des quatre
+# plus, ce modèle ne décrit plus qu'une compensation partielle. Deux des quatre
 # sources ci-dessus sont au-dessus de ce seuil. C'est la réserve la plus lourde
 # de tout le modèle, et elle ne se lèvera que par une mesure (cf. la page wiki
 # « Mesurer l'amortissement d'un canon »).
@@ -613,6 +623,42 @@ function consistent_point_load(F, x, ndof_a)
     return Fa
 end
 
+# Moment ponctuel Mo appliqué à l'abscisse x, réparti sur les nœuds par les
+# DÉRIVÉES des fonctions de forme d'Hermite (charge consistante d'un couple) : à
+# x sur un nœud, il tombe entier sur le d.d.l. de rotation de ce nœud.
+function consistent_point_moment(Mo, x, ndof_a)
+    if x <= 0 || x >= L
+        return zeros(ndof_a)
+    end
+    e = clamp(Int(floor(x / L_e)) + 1, 1, N_elements)
+    ξ̄ = (x - (e - 1) * L_e) / L_e
+    dNs = ((-6ξ̄ + 6ξ̄^2) / L_e,
+           1 - 4ξ̄ + 3ξ̄^2,
+           (6ξ̄ - 6ξ̄^2) / L_e,
+           -2ξ̄ + 3ξ̄^2)
+    Fa = zeros(ndof_a)
+    for (k, idx_g) in enumerate((2*e - 1, 2*e, 2*e + 1, 2*e + 2))
+        idx_a = idx_g - 2
+        if 1 <= idx_a <= ndof_a
+            Fa[idx_a] += Mo * dNs[k]
+        end
+    end
+    return Fa
+end
+
+# Point d'application du moment de recul (2026-12-10). Sur un canon encastré, un
+# couple appliqué AU nœud d'encastrement ne fait rien ; le modèle l'a toujours
+# appliqué au premier nœud libre, soit à L/N_elements de la culasse. Or l'effet
+# d'un couple sur une console croît avec sa distance à l'encastrement : la réponse
+# dépendait du maillage, presque en 1/N (θ̇(t_b) à 200 g et H_OFFSET_EFF :
+# −0,430 MOA/ms à 10 éléments, −0,239 à 20, −0,135 à 40). Le couple est désormais
+# appliqué à une abscisse FIXE, celle qu'il avait à 20 éléments : les chiffres
+# publiés, calés à 20 éléments, ne changent pas, et ne dépendent plus du maillage.
+# Ce point fait partie de l'excitation EFFECTIVE, comme H_OFFSET_EFF : ce n'est
+# pas une cote de l'arme.
+const X_MOMENT_FRAC = 1 / 20
+const x_moment = X_MOMENT_FRAC * L
+
 # Vecteur force global à l'instant t (h_offset paramétrable)
 #
 # moment_of_t : permet d'INJECTER un autre historique de moment à la culasse, en
@@ -625,13 +671,14 @@ end
 function force_vector(t, x_p_of_t, ndof_a, h_offset;
                       moment_of_t = nothing, m_proj = m_p, p_of_t = nothing)
     F = zeros(ndof_a)
-    # (a) Moment de recul à la culasse → d.d.l. de rotation du nœud 2.
+    # (a) Moment de recul, appliqué à x_moment (L/20 : voir X_MOMENT_FRAC).
     #     La pression vient de la balistique intérieure COUPLÉE (section 6) :
     #     c'est la même p(t) qui accélère la balle et qui pousse la culasse, ce
     #     qui rend ∫p·A dt = m_eff·v exact et interdit la dérive corrigée le
     #     2026-07-19 (l'ancien profil autonome valait 5,19× le recul physique).
-    F[2] += moment_of_t !== nothing ? moment_of_t(t) :
-            (p_of_t === nothing ? 0.0 : p_of_t(t)) * A_bore * h_offset
+    Mo = moment_of_t !== nothing ? moment_of_t(t) :
+         (p_of_t === nothing ? 0.0 : p_of_t(t)) * A_bore * h_offset
+    F .+= consistent_point_moment(Mo, x_moment, ndof_a)
     # (b) Poids du projectile (charge mobile)
     xp = x_p_of_t(t)
     if 0 < xp < L
@@ -684,8 +731,9 @@ end
 # -----------------------------------------------------------------------------
 # 10. SIMULATION D'UN TIR (h_offset paramétrable)
 # -----------------------------------------------------------------------------
-# LECTURE À LA SORTIE (2026-10-13). θ̇(L) varie de plusieurs dixièmes de MOA/ms en quelques
-# microsecondes autour de t_b (modes élevés excités par l'impulsion de pression). Au pas
+# LECTURE À LA SORTIE (2026-10-13). θ̇(L) varie jusqu'à 0,3 MOA/ms en 10 µs autour de t_b
+# (canon nu, 200 g à la bouche ; 0,04 près de l'optimum ; mesuré le 2026-12-10), sous l'effet
+# des modes élevés excités par l'impulsion de pression. Au pas
 # uniforme de 5 µs, lu au point de grille le plus proche de t_b, il valait −0,483 MOA/ms au
 # réglage par défaut du portage web, pour une valeur convergée de −0,399 (−0,379 interpolé à
 # 5 µs, −0,394 à 2,5 µs, −0,3986 à 1 µs, −0,3992 à 0,5 µs). On calcule donc au pas fin
@@ -911,7 +959,7 @@ function plot_position_sweep(sweeps...; save_path = "", θdot_target = θdot_opt
     # Bande de tolérance : ±1 MOA/ms autour de la cible (tracée en premier
     # pour rester sous les courbes).
     hspan!(p1, [θdot_target - 1, θdot_target + 1], color = :green, alpha = 0.10,
-           label = "Cible Kolbe ±1 MOA/ms")
+           label = "Cible dérivée ±1 MOA/ms")
     hline!(p1, [θdot_target], color = :green, ls = :dot, label = "")
 
     p2 = plot(xlabel = "Porte-à-faux du tuner (mm)", ylabel = "f₁ (Hz)",
@@ -944,11 +992,16 @@ function plot_sweep(results; save_path = "", θdot_target = θdot_optimum_MOAms)
     θdot_arr  = [r.θdot_MOAms           for r in results]
     θ_arr     = [r.θ_at_tb * 1e6        for r in results]
 
+    # Le point de θ̇ ne s'affiche pas dans la police par défaut de GR (l'axe se
+    # lisait « θ(L,t_b) (MOA/ms) », comme l'angle du panneau suivant) : libellés
+    # en toutes lettres, comme dans plot_position_sweep.
     p1 = plot(ms, θdot_arr,
-              xlabel = "m_tuner (g)", ylabel = "θ̇(L,t_b) (MOA/ms)",
-              title  = "Vitesse angulaire à t_b vs masse du tuner",
-              lw = 2, marker = :circle, color = :darkorange, legend = :outertop)
-    hline!(p1, [θdot_target], color = :green, ls = :dot, label = "Cible Kolbe ($θdot_target)")
+              xlabel = "m_tuner (g)", ylabel = "Taux angulaire à t_b (MOA/ms)",
+              title  = "Taux angulaire de bouche à t_b vs masse du tuner",
+              lw = 2, marker = :circle, color = :darkorange, legend = :outertop,
+              label = "taux angulaire à t_b")
+    hline!(p1, [θdot_target], color = :green, ls = :dot,
+           label = @sprintf("Cible dérivée (%.2f MOA/ms)", θdot_target))
     hline!(p1, [0.0], color = :black, ls = :dot, alpha = 0.5, label = "")
 
     p2 = plot(ms, θ_arr,
@@ -1125,9 +1178,10 @@ if abspath(PROGRAM_FILE) == @__FILE__
     const M_TUNER_HIGH = 0.200
     # Plage étendue à 200 mm le 2026-07-19. Avec k dérivé de la masse, l'optimum
     # à 100 g tombait alors à 100 mm, soit exactement le dernier point de l'ancienne
-    # plage (0-100 mm) : un optimum au bord n'en est pas un. (Il vaut 135 mm depuis
-    # la refonte en balistique intérieure couplée ; le raisonnement d'élargissement
-    # ci-dessous porte sur l'état d'alors, mais sa conclusion vaut a fortiori.)
+    # plage (0-100 mm) : un optimum au bord n'en est pas un. (Il a valu 135 mm après
+    # la refonte en balistique intérieure couplée, et vaut 115 mm aujourd'hui ; le
+    # raisonnement d'élargissement ci-dessous porte sur l'état d'alors, mais sa
+    # conclusion vaut a fortiori.)
     # Un premier élargissement à
     # 150 mm rendait l'optimum intérieur mais tronquait encore la TOLÉRANCE (la
     # bande à moins de 1 MOA/ms se refermait au-delà) — on aurait publié une
@@ -1196,7 +1250,8 @@ if abspath(PROGRAM_FILE) == @__FILE__
     println("Le canon s'échauffe en série ; E baisse, la fréquence propre avec lui.")
     # Le réglage de référence doit être l'OPTIMUM COURANT, non une cote figée :
     # coder 110 mm en dur laissait un écart de 0,45 mm dès ΔT = 0 après la
-    # révision de l'amortissement, qui a déplacé l'optimum à 135 mm.
+    # révision de l'amortissement, qui avait déplacé l'optimum à 135 mm (il est
+    # à 115 mm depuis la lecture de θ̇ à t_b exact).
     d_ref = result_pos_low[argmin([abs(r.θdot_MOAms - θdot_optimum_MOAms)
                                    for r in result_pos_low])].d_overhang
     @printf("Effet à RÉGLAGE FIXÉ (tuner %d g à %.0f mm, l'optimum courant), cible %.2f :\n",
@@ -1214,24 +1269,50 @@ if abspath(PROGRAM_FILE) == @__FILE__
         end
     end
     println()
-    println("  EXISTE-T-IL DES RÉGLAGES PLUS TOLÉRANTS ? Question explorée, réponse")
-    println("  NÉGATIVE. Un balayage minimax — minimiser l'écart MAXIMAL sur toute")
-    println("  la plage 0-60 °C plutôt que l'écart à froid — redonne exactement")
-    println("  l'optimum classique, aux deux masses testées. Aucun compromis ne se")
-    println("  justifie.")
-    println()
-    println("  La raison est une question d'échelles : la sensibilité vaut")
-    println("  0,027 MOA/ms par mm de position contre 0,0012 par degré, si bien que")
-    println("  60 °C d'échauffement équivalent à 2,7 mm de tuner (un degré ≈ 44 µm).")
-    println("  L'erreur de position domine, et viser juste reste la bonne stratégie.")
-    println()
-    println("  Il existe bien un point thermiquement NEUTRE (dérive nulle), à ~5 mm")
-    println("  de l'optimum, mais s'y placer coûte trois fois plus en écart à la")
-    println("  cible que d'accepter la dérive à l'optimum.")
-    println()
-    println("  Ordre de grandeur : quelques dixièmes de millimètre à 50 m sur une")
-    println("  série de match (+30 à +60 °C). En tir soutenu (plusieurs centaines de")
-    println("  degrés), la dérive dépasserait la course même du tuner.")
+    # Déplacement de l'optimum, point neutre, réglage minimax : CALCULÉS depuis le
+    # 2026-12-10. Le texte imprimé ici était jusqu'alors écrit en dur, d'après un
+    # état antérieur du modèle (« 60 °C ≈ 2,7 mm de tuner », « point neutre à
+    # ~5 mm, trois fois plus coûteux ») ; recalculé, l'optimum se déplace de
+    # 8,5 mm pour 60 °C et le point neutre est à 14 mm de l'optimum.
+    let ds_th = [r.d_overhang for r in result_pos_low],
+        temps = (0.0, 30.0, 60.0),
+        θc = Dict(0.0 => [r.θdot_MOAms for r in result_pos_low])
+        for dT in temps[2:end]
+            θc[dT] = [simulate_shot(M_TUNER_LOW; d_overhang = d, h_offset = h_cal,
+                                    ΔT = dT, verbose = false).θdot_MOAms for d in ds_th]
+        end
+        pas = ds_th[2] - ds_th[1]
+        function sommet(y)            # maximum de θ̇, interpolation parabolique
+            i = clamp(argmax(y), 2, length(y) - 1)
+            a, b, c = y[i-1], y[i], y[i+1]
+            return ds_th[i] + 0.5 * (a - c) / (a - 2b + c) * pas
+        end
+        p = Dict(dT => sommet(θc[dT]) for dT in temps)
+        @printf("  Optimum (θ̇ maximal) : %.1f mm à froid, %.1f mm à +30 °C, %.1f mm à +60 °C,\n",
+                1e3 * p[0.0], 1e3 * p[30.0], 1e3 * p[60.0])
+        @printf("  soit %.2f mm vers la bouche par degré.\n", 1e3 * (p[0.0] - p[60.0]) / 60)
+        pire(k) = maximum(abs(θc[dT][k] - θdot_optimum_MOAms) for dT in temps)
+        k_opt = argmin(abs.(ds_th .- p[0.0]))
+        froid_pire = pire(k_opt) == abs(θc[0.0][k_opt] - θdot_optimum_MOAms)
+        @printf("  À l'optimum, le pire écart à la cible sur 0-60 °C (%.2f MOA/ms) est celui du canon %s.\n",
+                pire(k_opt), froid_pire ? "froid" : "chaud")
+        Δ = θc[60.0] .- θc[0.0]
+        neutres = [ds_th[k] + Δ[k] / (Δ[k] - Δ[k+1]) * pas
+                   for k in 1:length(ds_th)-1 if sign(Δ[k]) != sign(Δ[k+1])]
+        if !isempty(neutres)
+            dn = neutres[argmin(abs.(neutres .- p[0.0]))]
+            k_n = argmin(abs.(ds_th .- dn))
+            @printf("  Point thermiquement neutre (θ̇ inchangé à +60 °C) : %.0f mm, à %.0f mm de\n",
+                    1e3 * dn, 1e3 * abs(dn - p[0.0]))
+            @printf("  l'optimum ; l'écart à la cible y vaut au pire %.2f MOA/ms.\n", pire(k_n))
+        end
+        k_mm = argmin([pire(k) for k in eachindex(ds_th)])
+        @printf("  Réglage minimax sur 0-60 °C (plus faible écart maximal) : %.0f mm ;\n", 1e3 * ds_th[k_mm])
+        @printf("  optimum froid sur la même grille : %.0f mm (pas de %.0f mm).\n",
+                1e3 * ds_th[k_opt], 1e3 * pas)
+    end
+    println("  Hors domaine : au-delà de quelques dizaines de degrés (E linéaire en T,")
+    println("  canon uniformément chaud), ce calcul ne dit rien du tir soutenu.")
     println()
 
     # Étape D — Tracés
