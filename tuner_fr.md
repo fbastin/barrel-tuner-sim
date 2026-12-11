@@ -1352,9 +1352,10 @@ Euler--Bernoulli et Timoshenko,
 section [3](#sec:math){reference-type="ref" reference="sec:math"}).
 Ensuite, le modèle suppose les modes 5 et au-delà amortis au point de ne
 presque rien apporter ; s'ils l'étaient moins, ils participeraient à
-l'accord, et les plages de réglage utiles se resserreraient (à $15$ mm
-au plus si $\zeta = 1\,\%$ sur les modes 5 à 7 --- $5$ mm sous
-Euler--Bernoulli ---, contre une quarantaine de millimètres). Seule une
+l'accord, et les plages de réglage utiles se resserreraient (pour un
+tuner de 100 g, à $15$ mm au plus si $\zeta = 1\,\%$ sur les modes 5 à 7
+--- $5$ mm sous Euler--Bernoulli ---, contre une quarantaine de
+millimètres ; à 200 g, elles garderaient cette largeur). Seule une
 mesure d'amortissement peut trancher.
 
 #### 6. Domaine de validité : centerfire *vs* rimfire.

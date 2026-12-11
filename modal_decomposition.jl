@@ -39,7 +39,11 @@
 #     croître ζ avec la fréquence (≈2,3 % au mode 3, 4,3 % au mode 4, 7 % au mode 5,
 #     11 % au-delà de 2,5 kHz). Plus amortis, les modes 3 et 4 s'éteindraient ;
 #     moins amortis, les modes 5 à 7 participeraient. Le tableau [D] chiffre les
-#     deux sens : c'est la table de décision du protocole de mesure publié.
+#     deux sens, à 100 et à 200 g : c'est la table de décision du protocole de
+#     mesure publié. À 200 g, le θ̇ maximal suit celui de 100 g à 0,3 MOA/ms près
+#     pour chaque ζ des modes 3-4 ; des modes 5-7 peu amortis n'y relèvent pas le
+#     maximum, et l'optimum reste large ([G] : une quarantaine de millimètres,
+#     contre deux bandes de 2,5 et 15 mm à 100 g).
 # Sous la poutre d'Euler-Bernoulli (jusqu'au 2026-12-10), les modes 3 et 4
 # portaient 85 à 105 % du débattement sur les trois balayages, le mode 5 de −2 à
 # +17 %, et le mode 3 dominait le balayage à 200 g (77 %). La poutre plus souple
@@ -187,12 +191,15 @@ function main()
     end
     println("  (entre parenthèses : recul de la phase de sortie, t_b·Δf)")
 
-    println("\n[D] Sensibilité à l'amortissement — balayage en porte-à-faux, 100 g")
-    ms100 = balayages[2][2]
+    println("\n[D] Sensibilité à l'amortissement — balayages en porte-à-faux, 100 g et 200 g")
+    ms100 = balayages[2][2]; ms200 = balayages[3][2]
+    stats(ms, fz) = (y = [θdot_modal(c, fz(c))[1] for c in ms];
+                     (maximum(y) - minimum(y), maximum(y), 1e3COURSE[argmax(y)], minimum(y)))
+    println("  ", " "^24, "100 g : débatt.  θ̇ max (à)      | 200 g : débatt.  θ̇ max (à)      θ̇ min")
     ligne(lab, fz) = begin
-        y = [θdot_modal(c, fz(c))[1] for c in ms100]
-        @printf("  %-30s débattement %5.2f   θ̇ max %+5.2f à %3.0f mm\n", lab,
-                maximum(y) - minimum(y), maximum(y), 1e3COURSE[argmax(y)])
+        a = stats(ms100, fz); b = stats(ms200, fz)
+        @printf("  %-24s        %5.2f   %+5.2f (%3.0f mm) |         %5.2f   %+5.2f (%3.0f mm)  %+5.2f\n",
+                lab, a[1], a[2], a[3], b[1], b[2], b[3], b[4])
     end
     ligne("modèle publié (Rayleigh)", c -> c.ζR)
     for ζh in (0.01, 0.02, 0.03, 0.05, 0.07, 0.10, 0.15, 0.20, 0.30)
@@ -202,7 +209,7 @@ function main()
         ligne(@sprintf("modes 5-7 à %4.1f %%", 100ζh), bande(ζh, 5:7))
     end
     println("  Rayleigh mis à l'échelle (ζ₁ = ζ₂), balayage 200 g et canon nu :")
-    ms200 = balayages[3][2]; nu = montage(0.0)
+    nu = montage(0.0)
     for s in (1.0, 2.0, 5.0)
         y = [θdot_modal(c, s .* c.ζR)[1] for c in ms200]
         @printf("    ζ₁ = ζ₂ = %.0f %% : θ̇ max %+.2f (200 g) ; canon nu %+.2f\n", s, maximum(y),
@@ -228,10 +235,12 @@ function main()
                 1e6θa, 1e6y, nu.ω[k]^2 * y / 9.80665)
     end
 
-    println("\n[G] Zone à moins de 1 MOA/ms de la cible, 100 g, pas de 2,5 mm")
-    fin = collect(0.0:0.0025:0.20); msf = [montage(0.1; d_overhang = d) for d in fin]
-    for (lab, fz) in (("modèle publié", c -> c.ζR), ("modes 5-7 à 3 %", bande(0.03, 5:7)),
-                      ("modes 5-7 à 1 %", bande(0.01, 5:7)))
+    println("\n[G] Zone à moins de 1 MOA/ms de la cible, 100 g et 200 g, pas de 2,5 mm")
+    fin = collect(0.0:0.0025:0.20)
+    for m in (0.1, 0.2), (lab0, fz) in (("modèle publié", c -> c.ζR), ("modes 5-7 à 3 %", bande(0.03, 5:7)),
+                                         ("modes 5-7 à 1 %", bande(0.01, 5:7)))
+        msf = [montage(m; d_overhang = d) for d in fin]
+        lab = @sprintf("%3.0f g, %s", 1e3m, lab0)
         y = [θdot_modal(c, fz(c))[1] for c in msf]
         ok = abs.(y .- θdot_optimum_MOAms) .<= 1.0
         zones = String[]; i = 1
@@ -244,7 +253,7 @@ function main()
                 i += 1
             end
         end
-        @printf("  %-16s θ̇ max %+6.2f ; zones : %s\n", lab, maximum(y), isempty(zones) ? "aucune" : join(zones, ", "))
+        @printf("  %-23s θ̇ max %+6.2f ; zones : %s\n", lab, maximum(y), isempty(zones) ? "aucune" : join(zones, ", "))
     end
     println("-"^78)
 end
