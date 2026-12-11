@@ -29,19 +29,20 @@
 # CONTRÔLE D'IMPLÉMENTATION. Termes coupés, l'intégrateur doit redonner
 # simulate_shot à 1e-6 MOA/ms près ; le script s'arrête en erreur sinon.
 #
-# CE QU'IL ÉTABLIT (sortie du 2026-12-10). Pression de crête 99 MPa, soit
+# CE QU'IL ÉTABLIT (sortie du 2026-12-10, poutre de Timoshenko ; mêmes
+# conclusions sous Euler-Bernoulli). Pression de crête 99 MPa, soit
 # 2,4 kN, 13 % de la charge d'Euler de la console. Mais au pic, la balle n'a
 # parcouru que 2,6 mm : la colonne sous pression ne couvre que le pied du canon,
 # où l'encastrement annule presque la pente des modes. Effet Bourdon : θ̇(t_b)
-# change de 0,006 MOA/ms au plus, flèche statique comprise ; optimum et nœud
-# bougent de 0,1 mm au plus. Balle mobile : 0,05 à 0,09 MOA/ms ; optimum déplacé
-# de 0,4 mm, nœud de 0,6 mm. Plus de trente fois moins que l'écart entre poutres
+# change de 0,005 MOA/ms au plus, flèche statique comprise ; optimum et nœud
+# bougent de 0,1 mm au plus. Balle mobile : 0,03 à 0,09 MOA/ms ; optimum déplacé
+# de 0,4 mm au plus, nœud de 0,6 mm. Plus de trente fois moins que l'écart entre poutres
 # d'Euler-Bernoulli et de Timoshenko (timoshenko_check.jl : 2,5 à 2,8 MOA/ms,
 # optimum déplacé de 14 à 15 mm).
 #
 # NON COUVERT. Un défaut de rectitude du canon, inconnu, qui agirait comme la
 # flèche statique (0,24 mm à la bouche pour le canon nu, 0,28 mm avec 100 g à
-# 115 mm), à proportion de sa courbure ; la pression qui reste dans l'âme après
+# 100 mm), à proportion de sa courbure ; la pression qui reste dans l'âme après
 # la sortie.
 #
 # Usage :   julia bourdon_check.jl          (moins d'une minute)
@@ -50,11 +51,14 @@
 include(joinpath(@__DIR__, "simulation.jl"))
 using LinearAlgebra, Printf
 
-# Gauss-Legendre à 4 points : N'ᵀN' est de degré 4, intégré exactement.
+# Gauss-Legendre à 4 points : N'ᵀN' est de degré 4 (Hermite comme Timoshenko),
+# intégré exactement.
 const GP_B = (-0.8611363115940526, -0.3399810435848563, 0.3399810435848563, 0.8611363115940526)
 const GW_B = (0.3478548451374538, 0.6521451548625461, 0.6521451548625461, 0.3478548451374538)
 
-dN_bourdon(ξ) = [(-6ξ + 6ξ^2) / L_e, 1 - 4ξ + 3ξ^2, (6ξ - 6ξ^2) / L_e, -2ξ + 3ξ^2]
+# Pente de l'axe w' (fonctions de forme de beam_element.jl) : la pression agit
+# sur l'axe de l'âme courbé, la balle suit cet axe.
+dN_bourdon(ξ) = collect(shape_dw(ξ, L_e, barrel_phi()))
 
 # ∫₀ˢ N'ᵀN' dx sur un élément : raideur géométrique pour une compression unité.
 function kg_partial(s)
@@ -92,9 +96,9 @@ end
 function shape_vectors(x, nd)
     e = clamp(Int(floor(x / L_e)) + 1, 1, N_elements)
     ξ = (x - (e - 1) * L_e) / L_e
-    Ns = (1 - 3ξ^2 + 2ξ^3, L_e * (ξ - 2ξ^2 + ξ^3), 3ξ^2 - 2ξ^3, L_e * (-ξ^2 + ξ^3))
+    Ns = shape_w(ξ, L_e, barrel_phi())
     d1 = dN_bourdon(ξ)
-    d2 = ((-6 + 12ξ) / L_e^2, (-4 + 6ξ) / L_e, (6 - 12ξ) / L_e^2, (-2 + 6ξ) / L_e)
+    d2 = shape_d2w(ξ, L_e, barrel_phi())
     N = zeros(nd); D1 = zeros(nd); D2 = zeros(nd)
     for (k, ig) in enumerate((2 * e - 1, 2 * e, 2 * e + 1, 2 * e + 2))
         ia = ig - 2
@@ -188,14 +192,14 @@ function main()
     @printf("p·A_âme = %.0f N, charge d'Euler de la console π²EI/4L² = %.0f N (%.0f %%) ;\n",
             kin.p(tg[ipk]) * A_bore, π^2 * EI / (4L^2), 100 * kin.p(tg[ipk]) * A_bore / (π^2 * EI / (4L^2)))
     @printf("m_p·v² à la sortie = %.0f N.\n", m_p * v_muzzle^2)
-    for (m, d) in ((0.0, 0.0), (0.100, 0.115))
+    for (m, d) in ((0.0, 0.0), (0.100, 0.100))
         Ka, Ma = build_system(m, tuner_inertia(m); d_overhang = d)
         @printf("Flèche statique à la bouche, %3.0f g à %3.0f mm : %.3f mm.\n",
                 m * 1e3, d * 1e3, -fleche_statique(Ka, Ma)[end-1] * 1e3)
     end
 
     println("\nContrôle d'implémentation (termes coupés) contre simulate_shot :")
-    for (m, d) in ((0.0, 0.0), (0.100, 0.115), (0.200, 0.065), (0.200, 0.0))
+    for (m, d) in ((0.0, 0.0), (0.100, 0.100), (0.200, 0.050), (0.200, 0.0))
         r0 = simulate_shot(m; d_overhang = d, h_offset = H_OFFSET_EFF, verbose = false)
         r1 = shot_tv(m; d = d)
         @printf("  %3.0f g à %3.0f mm : simulate_shot %+.6f ; ici %+.6f MOA/ms\n",

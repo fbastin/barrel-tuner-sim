@@ -50,13 +50,16 @@
 #
 # Ce qui en dépend, et ce n'est pas mineur. Contrairement à l'AMPLITUDE de
 # l'excitation (dont la position des sweet spots est indépendante, cf. ci-dessus),
-# t_b entre directement dans la phase ω·t_b. Balayage à 70 g :
-#     φ = 0,35  → t_b = 2,86 ms → sweet spot  63 mm   (valeur publiée)
-#     φ = 0,60  → t_b = 3,38 ms → sweet spot  33 mm
-#     accél. constante (t_b = 2L/v = 4,23 ms) → AUCUN sweet spot sur la course
-# Soit : 18 % d'erreur sur t_b déplace la cote de moitié. Reste robuste la
-# STRUCTURE (un seul sweet spot par course, courbe d'accord décroissante en
-# masse) ; les millimètres, non. Modéliser la détente d'un PCP pour elle-même
+# t_b entre directement dans la phase ω·t_b. Balayage à 70 g (poutre de
+# Timoshenko ; entre parenthèses, Euler-Bernoulli, retenue jusqu'au 2026-12-10) :
+#     φ = 0,35  → t_b = 2,86 ms → sweet spot  54 mm (63)   (valeur publiée)
+#     φ = 0,60  → t_b = 3,38 ms → sweet spot  27 mm (33)
+#     accél. constante (t_b = 2L/v = 4,23 ms) → DEUX sweet spots, 22 et 76 mm
+#                                               (aucun sur la course)
+# Soit : 18 % d'erreur sur t_b déplace la cote de moitié. Reste robuste, au t_b
+# retenu, la STRUCTURE (un seul sweet spot par course, courbe d'accord
+# décroissante en masse) ; les millimètres, non — et à t_b long, la structure
+# elle-même cède. Modéliser la détente d'un PCP pour elle-même
 # est le prérequis avant de citer ces cotes autrement qu'à titre indicatif.
 #
 # Note d'outillage : check_model_drift.py ne voit pas cette dérive — il compare
@@ -73,6 +76,7 @@
 
 using LinearAlgebra
 using Printf
+include(joinpath(@__DIR__, "beam_element.jl"))
 
 const PLOTS_AVAILABLE = try
     using Plots; true
@@ -125,21 +129,12 @@ const ρA     = BARREL.ρ * A_sec
 const ndof   = 2 * (BARREL.N + 1)
 
 # -----------------------------------------------------------------------------
-# FEM : poutre d'Euler–Bernoulli (Hermite cubique), culasse encastrée + tuner
+# FEM : poutre de Timoshenko (beam_element.jl), culasse encastrée + tuner
 # -----------------------------------------------------------------------------
-function element_matrices()
-    Ke = (EI / L_e^3) * [
-        12.0     6*L_e     -12.0    6*L_e   ;
-        6*L_e    4*L_e^2   -6*L_e   2*L_e^2 ;
-       -12.0    -6*L_e      12.0   -6*L_e   ;
-        6*L_e    2*L_e^2   -6*L_e   4*L_e^2 ]
-    Me = (ρA * L_e / 420.0) * [
-        156.0    22*L_e     54.0   -13*L_e   ;
-        22*L_e   4*L_e^2    13*L_e  -3*L_e^2 ;
-        54.0     13*L_e    156.0   -22*L_e   ;
-       -13*L_e  -3*L_e^2   -22*L_e   4*L_e^2 ]
-    return Ke, Me
-end
+# Timoshenko depuis le 2026-12-10. La poutre d'Euler-Bernoulli, retenue jusque-là,
+# plaçait les sweet spots 8 à 14 mm plus loin de la bouche.
+const BARREL_SEC = section_props(BARREL.E, BARREL.ρ, BARREL.D_out, AMMO.D_bore)
+element_matrices() = beam_element(L_e, EI, ρA; κGA = BARREL_SEC.κGA, ρI = BARREL_SEC.ρI)
 
 # Tuner = masse m en PORTE-À-FAUX à la distance d DEVANT la bouche (stem rigide).
 # Le déplacement vertical de son centre de masse est y_bouche + d·θ_bouche, d'où

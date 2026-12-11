@@ -24,21 +24,32 @@
 # Les parts somment à 100 % ; une part négative freine le basculement. La part
 # « cov. » (covariance avec θ̇ sur tout le balayage) est donnée en contrôle.
 #
-# CE QU'IL ÉTABLIT, sur le modèle publié (Euler-Bernoulli, Rayleigh 1 % sur les
-# modes 1-2) :
+# CE QU'IL ÉTABLIT, sur le modèle publié (poutre de Timoshenko depuis le
+# 2026-12-10, Rayleigh 1 % sur les modes 1-2) :
 #   • l'accord est porté par les modes 3 et 4 — vers 0,5 et 1 kHz une fois le
-#     tuner monté et réglé (0,7 et 1,4 kHz canon nu), vus 1,3 et 2,6 fois avant la
-#     sortie ; le mode 5 (2,3 kHz canon nu, 1,5 à 1,8 kHz tuner monté) apporte
-#     un appoint de −2 à +17 % ; le fondamental rien ; les modes 6 et suivants
-#     moins de 1 %. Les « 28 % » des modes 5 et 6 ne se retrouvent pas ;
+#     tuner monté et réglé (0,7 et 1,3 kHz canon nu), vus 1,4 et 2,6 fois avant la
+#     sortie : ensemble 89 % du débattement en masse et 98 % en porte-à-faux à
+#     100 g. À 200 g, le mode 4 porte seul 92 % du balayage en porte-à-faux, le
+#     mode 3 le freine (−36 %) et les modes 2 et 5 apportent 23 et 22 % ; ce
+#     balayage-là ne fait plus changer θ̇ de signe. Le mode 5 (2,2 kHz canon nu,
+#     1,5 à 1,7 kHz tuner monté) apporte de +5 à +22 % ; le fondamental rien ; les
+#     modes 6 et suivants à peine plus de 1 %. Les « 28 % » des modes 5 et 6 ne se
+#     retrouvent pas ;
 #   • ce partage tient à l'amortissement SUPPOSÉ autant qu'au canon : Rayleigh fait
-#     croître ζ avec la fréquence (≈2,3 % au mode 3, 4,4 % au mode 4, 7 % au mode 5,
+#     croître ζ avec la fréquence (≈2,3 % au mode 3, 4,3 % au mode 4, 7 % au mode 5,
 #     11 % au-delà de 2,5 kHz). Plus amortis, les modes 3 et 4 s'éteindraient ;
 #     moins amortis, les modes 5 à 7 participeraient. Le tableau [D] chiffre les
 #     deux sens : c'est la table de décision du protocole de mesure publié.
+# Sous la poutre d'Euler-Bernoulli (jusqu'au 2026-12-10), les modes 3 et 4
+# portaient 85 à 105 % du débattement sur les trois balayages, le mode 5 de −2 à
+# +17 %, et le mode 3 dominait le balayage à 200 g (77 %). La poutre plus souple
+# en cisaillement abaisse les modes 4 et 5 de 1,7 et 2,8 % au réglage (2,5 et
+# 3,9 % canon nu) : de quoi décaler leurs phases de sortie de 16 et 46 degrés
+# (timoshenko_check.jl).
 #
-# CE QU'IL N'ÉTABLIT PAS : que la poutre d'Euler-Bernoulli suffise dans cette
-# bande. Elle n'y suffit pas tout à fait — voir timoshenko_check.jl.
+# CE QU'IL N'ÉTABLIT PAS : que le partage soit celui d'un canon réel. Il dépend
+# de l'amortissement, que rien ne mesure encore, et, comme le montre l'écart entre
+# les deux poutres, de la finesse du modèle dans la bande des modes 4 et 5.
 #
 # Usage :   julia modal_decomposition.jl          (moins d'une minute)
 # =============================================================================
@@ -129,7 +140,7 @@ function main()
     @printf("t_b = %.4f ms ; cible de compensation %.2f MOA/ms\n\n", 1e3T_B, θdot_optimum_MOAms)
 
     # [0] Garde : la décomposition doit redonner simulate_shot.
-    for (m, d) in ((0.0, 0.0), (0.2, 0.0), (0.1, 0.115), (0.2, 0.065))
+    for (m, d) in ((0.0, 0.0), (0.2, 0.0), (0.1, 0.100), (0.2, 0.050))
         a = θdot_modal(montage(m; d_overhang = d))[1]
         b = simulate_shot(m; d_overhang = d, h_offset = H_OFFSET_EFF, verbose = false).θdot_MOAms
         abs(a - b) < 1e-6 || error(@sprintf("décomposition ≠ simulate_shot (%.0f g, %.0f mm) : %+.6f contre %+.6f",
@@ -139,7 +150,7 @@ function main()
 
     println("[A] Modes aux réglages publiés (ζ : Rayleigh du modèle)")
     for (lab, m, d) in (("canon nu", 0.0, 0.0), ("200 g à la bouche", 0.2, 0.0),
-                        ("100 g à 115 mm", 0.1, 0.115), ("200 g à 65 mm", 0.2, 0.065))
+                        ("100 g à 100 mm", 0.1, 0.100), ("200 g à 50 mm", 0.2, 0.050))
         c = montage(m; d_overhang = d)
         tot, con = θdot_modal(c)
         @printf("  %s — θ̇(t_b) = %+.3f MOA/ms\n", lab, tot)
@@ -198,8 +209,8 @@ function main()
                 θdot_modal(nu, s .* nu.ζR)[1])
     end
 
-    println("\n[E] Amplitude restante d'une vibration LIBRE après t_b, exp(−ζ·ω·t_b) — 100 g à 115 mm")
-    c = montage(0.1; d_overhang = 0.115)
+    println("\n[E] Amplitude restante d'une vibration LIBRE après t_b, exp(−ζ·ω·t_b) — 100 g à 100 mm")
+    c = montage(0.1; d_overhang = 0.100)
     @printf("  %-8s", "ζ")
     for k in 3:5; @printf(" | mode %d (%4.0f Hz)", k, c.ω[k] / 2π); end
     println()

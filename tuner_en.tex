@@ -8,6 +8,7 @@
 \usepackage{graphicx}
 \usepackage{hyperref}
 \usepackage{booktabs}
+\usepackage{longtable}
 \usepackage{tikz}
 \usetikzlibrary{patterns, arrows.meta, decorations.markings}
 
@@ -23,7 +24,10 @@
 
 	\begin{center}
 	\fbox{\parbox{0.92\textwidth}{%
-	\textbf{Status, 20 July 2026 --- figures current, and a substantive revision.}\\[3pt]
+	\textbf{Status, 20 July 2026 --- figures current, and a substantive revision.}
+	Figures recomputed on 10 December 2026 with the Timoshenko beam
+	(section~\ref{sec:math}), which brings the optimum some fifteen millimetres
+	closer to the muzzle without changing the conclusions below.\\[3pt]
 	The dimensions, plots and dispersions in this document have been regenerated
 	with the current state of the model: coupled interior ballistics, damping
 	revised against the literature, and above all a \textbf{derived compensation
@@ -35,7 +39,7 @@
 	Kolbe's $\tau_v$ ($8.8$). The model was computing $\dot\theta$ from its own
 	kinematics while comparing it against someone else's target. Made consistent,
 	the target becomes $\mathbf{6.88}$ --- and \textbf{$\dot\theta$ peaks at
-	$6.39$: compensation is reached at no setting}, despite a lever arm already
+	$6.52$: compensation is reached at no setting}, despite a lever arm already
 	inflated to $\sim 6$ times its physical value. This does not mean a tuner does
 	not compensate; it means this model cannot yet reproduce it unforced.\\[3pt]
 	Consequently the \emph{factor of 2.8} between aiming at the number and aiming
@@ -47,7 +51,7 @@
 	(\texttt{sensitivity\_map.jl}) over four barrel lengths and five damping
 	ratios. Because $\dot\theta$ is \emph{linear} in $h_\text{offset}$, the
 	question can be inverted: what lever arm would be needed to reach the target?
-	The answer: \textbf{between $3.4$ and $13.8$ times the physical dimension,
+	The answer: \textbf{between $3.4$ and $14.3$ times the physical dimension,
 	across the whole domain}. There exists \emph{no} combination $(L, \zeta)$ in
 	which compensation is reached with a defensible excitation. This is therefore
 	not a setting to be found but an \textbf{excitation mechanism that is missing}
@@ -57,13 +61,13 @@
 	whole-firearm rotation --- and treating the tuner tube as an \emph{elastic}
 	beam rather than a rigid mass --- reveals the wall to be largely an
 	\textbf{artefact of the clamped boundary}. The required lever arm falls to
-	order unity, and the shortfall shrinks to a \textbf{near-miss of $1.2$ to
-	$2.5$ times} depending on damping. The \emph{qualitative} conclusion survives
+	order unity, and the shortfall shrinks to a \textbf{near-miss of $1.4$ to
+	$2.6$ times} depending on damping. The \emph{qualitative} conclusion survives
 	--- the target is reached at no physical setting --- but its magnitude is not
-	that of a wall, and the $1.2\times$ best case lies within model uncertainty.\\[3pt]
+	that of a wall, and the $1.4\times$ best case lies within model uncertainty.\\[3pt]
 	\textbf{These are therefore not tuning dimensions.} The damping ratio, which
 	nobody has measured, moreover \emph{dominates} barrel length: it shifts the
-	requirement by a factor of $3.5$ to $4$, against $\sim 2.2$ for length --- and
+	requirement by a factor of $2.3$ to $4.2$, against $\sim 1.7$ for length --- and
 	the benefit of length vanishes at high damping. Up-to-date analysis:
 	\texttt{tireur.org/wiki/doku.php?id=technique:tuners\_vibration}.}}
 	\end{center}
@@ -176,7 +180,7 @@
 	The remainder of the document develops the theory and the simulation:
 	\begin{itemize}
 		\item Section~\ref{sec:notations}: list of notations and conventions used.
-		\item Section~\ref{sec:math}: mathematical modelling of the barrel (Euler-Bernoulli beam, finite-element method, Newmark-$\beta$ time integration).
+		\item Section~\ref{sec:math}: mathematical modelling of the barrel (Timoshenko beam, finite-element method, Newmark-$\beta$ time integration).
 		\item Section~\ref{sec:modale}: analysis of natural frequencies and sensitivity to the tuner.
 		\item Section~\ref{sec:cinematique}: mathematical criterion of positive compensation, distinction between temporal node and antinode, experimental confirmation by Kolbe, and validation by the numerical simulation.
 		\item Section~\ref{sec:conclusions}: practical conclusions for the shooter.
@@ -189,25 +193,30 @@
 	\(1\ \text{MOA} = \pi/(180 \times 60)\ \text{rad} \approx 2.909 \times 10^{-4}\ \text{rad}\) and
 	\(1\ \text{mrad} \approx 3.438\ \text{MOA}.\)
 
-	\begin{center}
-		\renewcommand{\arraystretch}{1.12}
-		\begin{tabular}{l l l}
+	{\renewcommand{\arraystretch}{1.12}
+		\begin{longtable}{l l l}
 			\toprule
 			Symbol & Meaning & Unit \\
 			\midrule
+			\endhead
 			\multicolumn{3}{l}{\emph{Barrel geometry and material}} \\
 			$L$ & Barrel length & m \\
 			$D_\text{ext}, D_\text{int}$ & Outer (profile) and inner (bore) diameters & m \\
 			$A$ & Cross-sectional area $\tfrac{\pi}{4}(D_\text{ext}^2 - D_\text{int}^2)$ & m$^2$ \\
 			$I$ & Second moment of area $\tfrac{\pi}{64}(D_\text{ext}^4 - D_\text{int}^4)$ & m$^4$ \\
 			$E$ & Young's modulus (steel $\approx 200$ GPa) & Pa \\
+			$\nu$ & Poisson's ratio (steel $\approx 0.3$) & --- \\
+			$G$ & Shear modulus $E/(2(1+\nu))$ (steel $\approx 77$ GPa) & Pa \\
+			$\kappa$ & Shear coefficient of the cross-section (barrel: $0.783$) & --- \\
 			$\rho$ & Mass density (steel $\approx 7850$ kg/m$^3$) & kg/m$^3$ \\
 			$EI$ & Flexural rigidity & N$\cdot$m$^2$ \\
+			$\kappa G A$ & Shear rigidity & N \\
 			$\rho A$ & Mass per unit length & kg/m \\
+			$\rho I$ & Rotary inertia of the cross-section per unit length & kg$\cdot$m \\
 			\midrule
 			\multicolumn{3}{l}{\emph{Beam kinematics}} \\
 			$y(x,t)$ & Transverse deflection at point $x$ and time $t$ & m \\
-			$\theta(x,t) \equiv \partial y/\partial x$ & Slope / angle of the neutral axis & rad \\
+			$\theta \equiv \psi(x,t)$ & Section rotation ($=\partial y/\partial x$ under Euler--Bernoulli only) & rad \\
 			$\theta(L,t)$ & Angle at the muzzle (launch angle) & rad \\
 			$\dot\theta = \partial \theta/\partial t$ & Muzzle angular velocity & rad/s \\
 			\midrule
@@ -242,30 +251,43 @@
 			\multicolumn{3}{l}{\emph{Numerical simulation}} \\
 			$N$ & Number of finite elements & --- \\
 			$L_e = L/N$ & Element length & m \\
+			$\Phi$ & Shear parameter $12EI/(\kappa G A L_e^2)$ of the element & --- \\
 			$[K], [M], [C]$ & Global stiffness, mass, damping matrices & --- \\
 			$\{u(t)\}$ & Vector of nodal DOFs (translations + rotations) & --- \\
 			$\Delta t$ & Newmark-$\beta$ time step & s \\
 			$\gamma, \beta$ & Newmark scheme parameters & --- \\
 			$h_\text{offset}$ & Recoil-moment lever arm at the breech (excitation) & m \\
 			\bottomrule
-		\end{tabular}
-	\end{center}
+		\end{longtable}}
 
 	\section{Mathematical development}
 	\label{sec:math}
 
-	\subsection{Continuous model: Euler--Bernoulli beam}
+	\subsection{Continuous model: Timoshenko beam}
 
-	We model the barrel as a prismatic beam clamped at the breech ($x=0$) and free at the muzzle ($x=L$), with cross-sectional area $A(x)$ and second moment of area $I(x)$ (assumed piecewise constant; \emph{bull}, \emph{sporter} and tapered profiles can be handled by varying these element-wise). Writing $y(x,t)$ for the transverse deflection, the partial differential equation governing small oscillations reads:
+	We model the barrel as a beam clamped at the breech ($x=0$) and free at the muzzle ($x=L$), with cross-sectional area $A(x)$ and second moment of area $I(x)$ (assumed piecewise constant; \emph{bull}, \emph{sporter} and tapered profiles can be handled by varying these element-wise). The Timoshenko beam~\cite{Timoshenko} describes each cross-section by two fields: the transverse deflection $y(x,t)$ and the rotation of the cross-section $\psi(x,t)$, which differs from the slope $\partial y/\partial x$ by the shear strain $\gamma_s = \partial y/\partial x - \psi$. The shear force is $T = \kappa G A\,\gamma_s$ and the bending moment $M = EI\,\partial\psi/\partial x$; small oscillations obey the two equations
+	\begin{equation}
+		\label{eq:timo}
+		\begin{aligned}
+			\rho A \,\frac{\partial^2 y}{\partial t^2} \;-\; \frac{\partial}{\partial x}\!\left[\kappa G A\left(\frac{\partial y}{\partial x} - \psi\right)\right] &= q(x,t),\\
+			\rho I \,\frac{\partial^2 \psi}{\partial t^2} \;-\; \frac{\partial}{\partial x}\!\left(EI\,\frac{\partial \psi}{\partial x}\right) \;-\; \kappa G A\left(\frac{\partial y}{\partial x} - \psi\right) &= \mu(x,t),
+		\end{aligned}
+	\end{equation}
+	where $q(x,t)$ represents the distributed transverse load and $\mu(x,t)$ a distributed couple, $\rho I$ the rotary inertia of the cross-section, $G = E/(2(1+\nu))$ the shear modulus and $\kappa$ the shear coefficient, which accounts for the non-uniform distribution of shear over the cross-section. For a thick tube, Cowper's formula~\cite{Cowper} gives
+	\begin{equation*}
+		\kappa \;=\; \frac{6(1+\nu)(1+r^2)^2}{(7+6\nu)(1+r^2)^2 + (20+12\nu)\,r^2}, \qquad r = \frac{D_\text{int}}{D_\text{ext}},
+	\end{equation*}
+	that is $\kappa = 0.783$ for the reference barrel ($r = 0.233$, $\nu = 0.3$). The boundary conditions are:
+	\begin{equation*}
+		y(0,t) = 0,\qquad \psi(0,t) = 0,\qquad EI\,\frac{\partial \psi}{\partial x}\bigg|_{x=L}\!\! = M_t,\qquad \kappa G A\left(\frac{\partial y}{\partial x} - \psi\right)\bigg|_{x=L}\!\! = F_t,
+	\end{equation*}
+	where $M_t$ and $F_t$ respectively denote the moment and the force applied by the tuner (including its inertial effects). Neglecting shear ($\kappa G A \to \infty$, hence $\psi = \partial y/\partial x$) and rotary inertia ($\rho I \to 0$), the two equations reduce to the Euler--Bernoulli equation:
 	\begin{equation}
 		\label{eq:EB}
-		\rho A \,\frac{\partial^2 y}{\partial t^2} \;+\; \frac{\partial^2}{\partial x^2}\!\left(EI \,\frac{\partial^2 y}{\partial x^2}\right) \;=\; q(x,t),
+		\rho A \,\frac{\partial^2 y}{\partial t^2} \;+\; \frac{\partial^2}{\partial x^2}\!\left(EI \,\frac{\partial^2 y}{\partial x^2}\right) \;=\; q(x,t).
 	\end{equation}
-	where $q(x,t)$ represents the distributed transverse load. The boundary conditions are:
-	\begin{equation*}
-		y(0,t) = 0,\qquad \frac{\partial y}{\partial x}(0,t) = 0,\qquad EI\,\frac{\partial^2 y}{\partial x^2}\bigg|_{x=L}\!\! = M_t,\qquad \frac{\partial}{\partial x}\!\left(EI\,\frac{\partial^2 y}{\partial x^2}\right)\bigg|_{x=L}\!\! = -F_t,
-	\end{equation*}
-	where $M_t$ and $F_t$ respectively denote the moment and the force applied by the tuner (including its inertial effects). For a thick-walled match profile, the Euler--Bernoulli assumption (plane sections remaining plane and normal to the neutral axis) is reasonable for the first modes as long as $L/D_\text{ext} \gtrsim 20$ (here $27.5$); it is less so for the higher modes, whose half-wavelength approaches the diameter, and a Timoshenko model accounting for rotational inertia and shear deformation becomes preferable. The \texttt{timoshenko\_check.jl} script quantifies the gap: the Timoshenko beam lowers the frequency of mode~3 by $0.9$ to $1.4\,\%$ and that of mode~4 by $1.7$ to $2.5\,\%$, which carry the tuning (section~\ref{sec:decomposition}) --- enough to move the optimum and the node of the overhang sweep ten to fifteen millimetres closer to the muzzle (section~\ref{sec:position}). The published model remains Euler--Bernoulli; its dimensions should be read with that margin.
+
+	The Timoshenko beam has been the simulator's model since 10 December 2026; until then the barrel was an Euler--Bernoulli beam \eqref{eq:EB}, whose plane sections remain normal to the neutral axis. That assumption is reasonable for the first modes as long as $L/D_\text{ext} \gtrsim 20$ (here $27.5$), but less so for modes~3 and~4, which carry the tuning (section~\ref{sec:decomposition}) and whose half-wavelength is down to a few diameters. The \texttt{timoshenko\_check.jl} script quantifies the gap: the Timoshenko beam lowers the frequency of mode~3 by $0.9$ to $1.4\,\%$, that of mode~4 by $1.7$ to $2.5\,\%$ and that of mode~5 by $2.6$ to $3.9\,\%$. This is little in frequency, but the bullet sees mode~4 complete more than two and a half cycles before it exits: the resulting phase shift brings the optimum of the overhang sweep some fifteen millimetres closer to the muzzle (from $115$ to $100$~mm at 100\,g, from $65$ to $50$~mm at 200\,g) and the node some ten millimetres closer (section~\ref{sec:position}). The same script checks the model against an independent reference (400 linear elements, 40 modes): their sweeps differ by less than $0.04$~MOA/ms; as $\kappa$ varies from $0.6$ to $0.9$, the optimum moves by only 5~mm. The muzzle angle $\theta(L,t)$ is read from the cross-section rotation $\psi(L,t)$: the tuner, clamped on the muzzle, rotates with it. The bullet itself leaves along the bore axis, of slope $\partial y/\partial x$; reading that slope instead of $\psi$ changes $\dot\theta(L,t_b)$ by less than $0.06$~MOA/ms over the sweeps.
 
 	\begin{figure}[!htb]
 		\centering
@@ -296,34 +318,78 @@
 			\node[blue, anchor=west] at (6.3, 0.35) {\scriptsize $y(x,t)$};
 			\draw[blue, thin, ->] (6.3, 0.32) -- (6.0, 0.075);
 		\end{tikzpicture}
-		\caption{Barrel model: Euler-Bernoulli beam clamped at the breech ($x=0$), free at the muzzle ($x=L$), carrying at its end a point mass and its rotational inertia $(m_t, J_t)$ representing the tuner. The dashed curve illustrates a transverse deflection $y(x,t)$.}
+		\caption{Barrel model: Timoshenko beam clamped at the breech ($x=0$), free at the muzzle ($x=L$), carrying at its end a point mass and its rotational inertia $(m_t, J_t)$ representing the tuner. The dashed curve illustrates a transverse deflection $y(x,t)$.}
 		\label{fig:schema_canon}
 	\end{figure}
 
 	\subsection{Finite-element discretisation}
 
-	We seek a weak solution of \eqref{eq:EB}. Multiplying by a test function $w(x)$ of class $\mathcal{C}^1$ satisfying the essential conditions and integrating by parts twice over $[0,L]$, one obtains the \emph{variational formulation}:
+	We seek a weak solution of \eqref{eq:timo}. Multiplying the two equations by test functions $w(x)$ and $\chi(x)$ satisfying the essential conditions and integrating by parts over $[0,L]$, one obtains the \emph{variational formulation}:
 	\begin{equation}
 		\label{eq:weak}
-		\int_0^L \rho A \,\ddot y\, w \,\mathrm{d}x \;+\; \int_0^L EI\, y'' w'' \,\mathrm{d}x \;=\; \int_0^L q\,w\,\mathrm{d}x \;+\; [\text{boundary terms}].
+		\begin{split}
+			&\int_0^L \!\big(\rho A \,\ddot y\, w + \rho I\,\ddot\psi\,\chi\big)\,\mathrm{d}x \;+\; \int_0^L \!\big[EI\, \psi'\chi' + \kappa G A\,(y' - \psi)(w' - \chi)\big]\,\mathrm{d}x \\
+			&\qquad =\; \int_0^L \!\big(q\,w + \mu\,\chi\big)\,\mathrm{d}x \;+\; [\text{boundary terms}].
+		\end{split}
 	\end{equation}
 
-	The barrel is partitioned into $N$ elements of length $L_e$. On each element, two degrees of freedom are assigned per node: deflection $y$ and rotation $\theta = y'$. The local field $y_e(\xi)$, where $\xi \in [0,L_e]$ is the local coordinate, is expressed using \textbf{cubic Hermite shape functions}:
+	The barrel is partitioned into $N$ elements of length $L_e$. Each node carries two degrees of freedom: the deflection $y$ and the cross-section rotation $\psi$, written $\theta$ from here on. Interpolating $y$ and $\psi$ independently, with polynomials of the same degree, makes the element too stiff as soon as it is short compared with the diameter (\emph{shear locking}). We therefore use the \emph{interdependent interpolation} element of Przemieniecki~\cite{Przemieniecki} and of Friedman and Kosmatka~\cite{FriedmanKosmatka}: $y$ is cubic and $\psi$ quadratic, linked so that the element reproduces exactly the statics of a Timoshenko beam without distributed load, at any slenderness. It depends on the shear parameter
 	\begin{equation}
-		\label{eq:hermite}
-		y_e(\xi) = \mathbf{N}(\xi)\, \mathbf{u}_e, \qquad \mathbf{u}_e = \begin{pmatrix} y_1 \\ \theta_1 \\ y_2 \\ \theta_2 \end{pmatrix},
+		\Phi \;=\; \frac{12\,EI}{\kappa G A\,L_e^2},
+	\end{equation}
+	which equals $1.388$ for the reference barrel with 20 elements ($L_e = 33$~mm, barely one and a half diameters); over the full length of the barrel it would be only $0.0035$: shear matters at the scale of the higher modes, not of the fundamental. Writing $\bar\xi = \xi/L_e$, where $\xi \in [0,L_e]$ is the local coordinate, and $\mathbf{u}_e = (y_1, \theta_1, y_2, \theta_2)^\top$ for the element degrees of freedom,
+	\begin{align*}
+		y_e &= \tfrac{1}{1+\Phi}\Big[\big(1 + \Phi - \Phi\bar\xi - 3\bar\xi^2 + 2\bar\xi^3\big)\,y_1 + \big(\Phi\bar\xi + 3\bar\xi^2 - 2\bar\xi^3\big)\,y_2 \\
+		&\qquad + L_e\big((1+\tfrac{\Phi}{2})\bar\xi - (2+\tfrac{\Phi}{2})\bar\xi^2 + \bar\xi^3\big)\,\theta_1 \\
+		&\qquad + L_e\big(-\tfrac{\Phi}{2}\bar\xi - (1-\tfrac{\Phi}{2})\bar\xi^2 + \bar\xi^3\big)\,\theta_2\Big] \;=\; \mathbf{N}_y\,\mathbf{u}_e,\\
+		\psi_e &= \tfrac{1}{1+\Phi}\Big[\tfrac{6(\bar\xi^2-\bar\xi)}{L_e}\,(y_1 - y_2) + \big(1 + \Phi - (4+\Phi)\bar\xi + 3\bar\xi^2\big)\,\theta_1 \\
+		&\qquad + \big(3\bar\xi^2 - (2-\Phi)\bar\xi\big)\,\theta_2\Big] \;=\; \mathbf{N}_\psi\,\mathbf{u}_e.
+	\end{align*}
+	Substituting these interpolations into \eqref{eq:weak} gives the elementary stiffness matrix in closed form,
+	\begin{equation}
+		[K]^e \;=\; \frac{EI}{(1+\Phi)\,L_e^3}
+		\begin{bmatrix}
+			12     & 6L_e            & -12    & 6L_e            \\
+			6L_e   & (4+\Phi)L_e^2   & -6L_e  & (2-\Phi)L_e^2   \\
+			-12    & -6L_e           & 12     & -6L_e           \\
+			6L_e   & (2-\Phi)L_e^2   & -6L_e  & (4+\Phi)L_e^2
+		\end{bmatrix}
+	\end{equation}
+	and the consistent mass matrix, sum of the translational and rotary inertias,
+	\begin{equation}
+		[M]^e \;=\; \frac{\rho A L_e}{(1+\Phi)^2}
+		\begin{bmatrix}
+			m_1  & m_2  & m_3  & m_4  \\
+			m_2  & m_5  & -m_4 & m_6  \\
+			m_3  & -m_4 & m_1  & -m_2 \\
+			m_4  & m_6  & -m_2 & m_5
+		\end{bmatrix}
+		\;+\; \frac{\rho I}{(1+\Phi)^2\,L_e}
+		\begin{bmatrix}
+			r_1  & r_2  & -r_1 & r_2  \\
+			r_2  & r_3  & -r_2 & r_4  \\
+			-r_1 & -r_2 & r_1  & -r_2 \\
+			r_2  & r_4  & -r_2 & r_3
+		\end{bmatrix},
 	\end{equation}
 	with
+	\begin{align*}
+		m_1 &= \tfrac{13}{35} + \tfrac{7}{10}\Phi + \tfrac{1}{3}\Phi^2, & m_2 &= \big(\tfrac{11}{210} + \tfrac{11}{120}\Phi + \tfrac{1}{24}\Phi^2\big)L_e, \\
+		m_3 &= \tfrac{9}{70} + \tfrac{3}{10}\Phi + \tfrac{1}{6}\Phi^2, & m_4 &= -\big(\tfrac{13}{420} + \tfrac{3}{40}\Phi + \tfrac{1}{24}\Phi^2\big)L_e, \\
+		m_5 &= \big(\tfrac{1}{105} + \tfrac{1}{60}\Phi + \tfrac{1}{120}\Phi^2\big)L_e^2, & m_6 &= -\big(\tfrac{1}{140} + \tfrac{1}{60}\Phi + \tfrac{1}{120}\Phi^2\big)L_e^2, \\
+		r_1 &= \tfrac{6}{5}, & r_2 &= \big(\tfrac{1}{10} - \tfrac{1}{2}\Phi\big)L_e, \\
+		r_3 &= \big(\tfrac{2}{15} + \tfrac{1}{6}\Phi + \tfrac{1}{3}\Phi^2\big)L_e^2, & r_4 &= \big(-\tfrac{1}{30} - \tfrac{1}{6}\Phi + \tfrac{1}{6}\Phi^2\big)L_e^2.
+	\end{align*}
+	The \texttt{timoshenko\_check.jl} script recovers these closed forms by integrating the shape functions (relative difference $5 \times 10^{-12}$ on the stiffness, $2 \times 10^{-16}$ on the mass).
+
+	At $\Phi = 0$ and $\rho I = 0$ the element becomes exactly the Euler--Bernoulli one: $\psi$ coincides with the slope $y'$ and $\mathbf{N}_y$ with the \textbf{cubic Hermite shape functions}
 	\begin{align*}
 		N_1(\xi) &= 1 - 3\bar\xi^2 + 2\bar\xi^3, & N_2(\xi) &= L_e\,(\bar\xi - 2\bar\xi^2 + \bar\xi^3), \\
 		N_3(\xi) &= 3\bar\xi^2 - 2\bar\xi^3, & N_4(\xi) &= L_e\,(-\bar\xi^2 + \bar\xi^3),
 	\end{align*}
-	where $\bar\xi = \xi/L_e$. These polynomials guarantee the $\mathcal{C}^1$ continuity at the nodes required by the biharmonic operator of \eqref{eq:weak}.
-
-	Substituting \eqref{eq:hermite} into \eqref{eq:weak}, one obtains, for each element, the elementary stiffness matrix
+	which guarantee the $\mathcal{C}^1$ continuity required by the biharmonic operator of \eqref{eq:EB}. Stiffness and mass then become
 	\begin{equation}
-		[K]^e \;=\; \int_0^{L_e} EI\, (\mathbf{N}'')^{\!\top} \mathbf{N}'' \,\mathrm{d}\xi
-		\;=\; \frac{EI}{L_e^3}
+		[K]^e_{\Phi=0} \;=\; \frac{EI}{L_e^3}
 		\begin{bmatrix}
 			12     & 6L_e   & -12    & 6L_e   \\
 			6L_e   & 4L_e^2 & -6L_e  & 2L_e^2 \\
@@ -331,10 +397,8 @@
 			6L_e   & 2L_e^2 & -6L_e  & 4L_e^2
 		\end{bmatrix},
 	\end{equation}
-	and the consistent mass matrix
 	\begin{equation}
-		[M]^e \;=\; \int_0^{L_e} \rho A\, \mathbf{N}^{\!\top} \mathbf{N} \,\mathrm{d}\xi
-		\;=\; \frac{\rho A L_e}{420}
+		[M]^e_{\Phi=0} \;=\; \frac{\rho A L_e}{420}
 		\begin{bmatrix}
 			156    & 22L_e  & 54     & -13L_e \\
 			22L_e  & 4L_e^2 & 13L_e  & -3L_e^2 \\
@@ -342,7 +406,9 @@
 			-13L_e & -3L_e^2 & -22L_e & 4L_e^2
 		\end{bmatrix}.
 	\end{equation}
-	The nodal load vector is obtained analogously as $\mathbf{f}_e = \int_0^{L_e} q(\xi,t)\, \mathbf{N}^{\!\top}\,\mathrm{d}\xi$.
+	This limiting case, the simulator's model until 10 December 2026, is what the scripts restore to compare the two theories.
+
+	The nodal load vector is obtained as $\mathbf{f}_e = \int_0^{L_e} q\,\mathbf{N}_y^{\!\top}\,\mathrm{d}\xi$: a point force $F$ applied at $\xi_0$ is distributed as $\mathbf{N}_y(\xi_0)^{\!\top} F$, a point couple $C$ as $\mathbf{N}_\psi(\xi_0)^{\!\top} C$, since a couple does work on the rotation of the cross-section. A uniform load gives the same nodal vector as under Euler--Bernoulli, $q L_e\,(\tfrac12,\ \tfrac{L_e}{12},\ \tfrac12,\ -\tfrac{L_e}{12})^\top$.
 
 	\subsection{Assembly, boundary conditions and tuner integration}
 
@@ -365,7 +431,7 @@
 
 	The excitation $\{F(t)\}$ gathers several contributions, heterogeneous in amplitude and spectral bandwidth:
 
-	\paragraph{(a) Gas pressure and recoil.} The pressure $p(t)$ in the chamber produces a longitudinal force applied at the breech. If the firearm is not held in a perfectly symmetric way (which is always the case), this force induces a transverse moment $M_0(t)$ at the base of the barrel. Applied at the clamped node itself, a couple would do nothing; the model applies it at the fixed abscissa $x_M = L/20$, distributed over the nodes by the derivatives of the shape functions, so that the response does not depend on the mesh (until 10 December 2026 it was applied at the first free node, $L/N$ from the breech, and the response varied almost as $1/N$ (200~g tuner, no overhang): $-0.43$, $-0.24$ and $-0.14$~MOA/ms at 10, 20 and 40 elements; it is now $-0.33$, $-0.24$, $-0.23$ and $-0.23$ at 10, 20, 40 and 80). This point of application is part of the effective excitation, like $h_\text{offset}$: it is not a dimension of the rifle. We typically model $p(t)$ as a Pierret profile or a Gaussian fit to measured pressure--time curves, with peak amplitude $p_{\max} \sim 200$ MPa for the .22 LR and characteristic duration $\sim 0.5$ ms.
+	\paragraph{(a) Gas pressure and recoil.} The pressure $p(t)$ in the chamber produces a longitudinal force applied at the breech. If the firearm is not held in a perfectly symmetric way (which is always the case), this force induces a transverse moment $M_0(t)$ at the base of the barrel. Applied at the clamped node itself, a couple would do nothing; the model applies it at the fixed abscissa $x_M = L/20$, distributed over the nodes by the rotation shape functions $\mathbf{N}_\psi$ (the derivatives of the Hermite functions under Euler--Bernoulli), so that the response converges as the mesh is refined (until 10 December 2026 it was applied at the first free node, $L/N$ from the breech, and the response varied almost as $1/N$ (200~g tuner, no overhang, Euler--Bernoulli beam): $-0.43$, $-0.24$ and $-0.14$~MOA/ms at 10, 20 and 40 elements; applied at $L/20$, it was $-0.33$, $-0.24$, $-0.23$ and $-0.23$ at 10, 20, 40 and 80 elements; with the Timoshenko beam it is $+2.34$, $+2.53$, $+2.56$ and $+2.57$). This point of application is part of the effective excitation, like $h_\text{offset}$: it is not a dimension of the rifle. We typically model $p(t)$ as a Pierret profile or a Gaussian fit to measured pressure--time curves, with peak amplitude $p_{\max} \sim 200$ MPa for the .22 LR and characteristic duration $\sim 0.5$ ms.
 
 	Physically, this moment is not an artefact of an asymmetric hold: it exists even for an ideally held firearm, because the \emph{bore line is offset from the centre of gravity} of the rifle. Following Kolbe's modelling~\cite{KolbeSim}, the free firearm of mass $m_r$ recoils and rotates about its centre of gravity, located a distance $h_\text{cg}$ \emph{below} the bore line; the recoil force $F_\text{rec}(t) = p(t)\,A_\text{bore}$ thus acts with this lever arm and imparts to the base of the barrel the moment
 	\begin{equation}
@@ -377,7 +443,7 @@
 		\label{eq:hoffset_phys}
 		h_\text{offset}(m_r, h_\text{cg}) \;=\; h_\text{offset}^\text{ref}\,\frac{h_\text{cg}}{h_\text{cg}^\text{ref}}\,\frac{m_r^\text{ref}}{m_r},
 	\end{equation}
-	where the \emph{single} constant $h_\text{offset}^\text{ref}$ is fixed once and for all for the reference rifle ($m_r^\text{ref} = 5$~kg, $h_\text{cg}^\text{ref} = 25.4$~mm --- the default values of Kolbe's simulator, not a measurement), and bounded by Vaughn's~\cite{Vaughn} excitation measurement (section~\ref{sec:validation_num}). Rather than recalibrating for each rifle, one then \emph{predicts} the dependence on two quantities measurable on the actual rifle --- the total weight $m_r$ (easily weighed) and the bore-to-centre-of-gravity distance $h_\text{cg}$ (trickier, obtained by balancing): mounting the same barrel on a lighter rifle, or one whose bore sits higher above the centre of gravity, amplifies the vibrations. Since $h_\text{offset}$ only scales the response, the node ($\theta(t_b)=0$) stays at the same tuner setting (at 200~g, 87.8~mm for $h_\text{offset}$ multiplied by 0.8, 1 or 1.25): what changes, in the same ratio, is the compensation obtained, $\dot\theta(t_b)$ at the node.
+	where the \emph{single} constant $h_\text{offset}^\text{ref}$ is fixed once and for all for the reference rifle ($m_r^\text{ref} = 5$~kg, $h_\text{cg}^\text{ref} = 25.4$~mm --- the default values of Kolbe's simulator, not a measurement), and bounded by Vaughn's~\cite{Vaughn} excitation measurement (section~\ref{sec:validation_num}). Rather than recalibrating for each rifle, one then \emph{predicts} the dependence on two quantities measurable on the actual rifle --- the total weight $m_r$ (easily weighed) and the bore-to-centre-of-gravity distance $h_\text{cg}$ (trickier, obtained by balancing): mounting the same barrel on a lighter rifle, or one whose bore sits higher above the centre of gravity, amplifies the vibrations. Since $h_\text{offset}$ only scales the response, the node ($\theta(t_b)=0$) stays at the same tuner setting (at 200~g, 78.5~mm for $h_\text{offset}$ multiplied by 0.8, 1 or 1.25): what changes, in the same ratio, is the compensation obtained, $\dot\theta(t_b)$ at the node.
 
 	\paragraph{(a$'$) Boundary conditions: clamping \emph{vs} a compliant action.} The model above assumes a perfect clamp at the breech ($y(0)=0,\ \theta(0)=0$). This is an idealisation: Kolbe~\cite{KolbeSim} prefers \emph{not} to fix the base and represents the compliance of the receiver by an additional beam segment ($\sim 100$~mm long, $\sim 38$~mm diameter, $\sim 25$~mm bore) appended at the rear, the whole assembly recoiling \emph{freely} in space (the \emph{free-recoil} assumption, well approximated by bag shooting but violated if a light rifle is firmly shouldered). Our rigid clamp therefore slightly overestimates the fundamental frequency and ignores the rigid-body recoil motion; it nonetheless remains relevant for the \emph{relative} muzzle angle $\theta(L,t)$, the only quantity that drives compensation (cf.\ Section~\ref{sec:cinematique}), and it simplifies the modal analysis. The ``compliant action'' refinement is the natural extension for quantitative work on a real rifle.
 
@@ -425,22 +491,22 @@
 		\label{eq:eig}
 		\big([K] - \omega^2 [M]\big)\,\{\phi\} = \mathbf{0}.
 	\end{equation}
-	The solutions $(\omega_n^2,\{\phi_n\})$ give the natural angular frequencies $\omega_n$ and the mode shapes $\{\phi_n\}$. The frequencies in hertz are $f_n = \omega_n/(2\pi)$. For the reference barrel of the simulator (steel, $L=0.66$\,m, $D_\text{ext}=24$\,mm cylindrical, $D_\text{int}=5.6$\,mm), a 20-element FEM solution gives the following first modes (frequencies in hertz; the last two columns are the settings retained in section~\ref{sec:position}):
+	The solutions $(\omega_n^2,\{\phi_n\})$ give the natural angular frequencies $\omega_n$ and the mode shapes $\{\phi_n\}$. The frequencies in hertz are $f_n = \omega_n/(2\pi)$. For the reference barrel of the simulator (steel, $L=0.66$\,m, $D_\text{ext}=24$\,mm cylindrical, $D_\text{int}=5.6$\,mm), a 20-element FEM solution (Timoshenko beam) gives the following first modes (frequencies in hertz; the last two columns are the settings retained in section~\ref{sec:position}):
 	\begin{center}
 		\begin{tabular}{lrrrrr}
 			\toprule
 			Mode & Bare & \multicolumn{2}{c}{Tuner at muzzle} & 100\,g & 200\,g \\
-			     & barrel & 200\,g & 400\,g & at 115\,mm & at 65\,mm \\
+			     & barrel & 200\,g & 400\,g & at 100\,mm & at 50\,mm \\
 			\midrule
-			$f_1$ & 39.95 & 34.16 & 30.08 & 35.27 & 32.85 \\
-			$f_2$ & 250.4 & 217.6 & 184.6 & 200.4 & 194.6 \\
-			$f_3$ & 701.1 & 602.1 & 450.9 & 525.4 & 525.9 \\
-			$f_4$ & 1373.8 & 1134.7 & 851.1 & 1020.8 & 1025.4 \\
-			$f_5$ & 2271.3 & 1785.9 & 1497.6 & 1732.9 & 1725.8 \\
+			$f_1$ & 39.92 & 34.13 & 30.06 & 35.45 & 33.14 \\
+			$f_2$ & 248.9 & 216.5 & 183.9 & 204.0 & 199.2 \\
+			$f_3$ & 691.2 & 595.5 & 448.0 & 535.8 & 537.6 \\
+			$f_4$ & 1339.1 & 1114.8 & 837.9 & 1025.3 & 1029.8 \\
+			$f_5$ & 2182.9 & 1739.5 & 1455.3 & 1705.5 & 1694.0 \\
 			\bottomrule
 		\end{tabular}
 	\end{center}
-	The analytical solution for the bare cantilever beam, $f_1 = \tfrac{1.875^2}{2\pi}\sqrt{EI/(\rho A L^4)}$, gives $f_1 = 39.95$\,Hz, which the FEM computation recovers. Adding a 200\,g tuner at the muzzle drops $f_1$ by about $14\,\%$ (from 39.9 to 34.2 Hz), a 400\,g tuner by $25\,\%$. The higher modes drop further: from 0 to 400\,g, $26\,\%$ for mode~2, $36$ and $38\,\%$ for modes~3 and~4. The overhang widens the gap: over the full travel of a 100\,g tuner (0 to 200\,mm), $f_1$ drops by only $7\,\%$, $f_3$ and $f_4$ by $29$ and $26\,\%$. This is what makes these two modes, not the fundamental, the carriers of the tuning (section~\ref{sec:decomposition}).
+	The analytical solution for the bare cantilever beam, $f_1 = \tfrac{1.875^2}{2\pi}\sqrt{EI/(\rho A L^4)}$, gives $f_1 = 39.95$\,Hz under Euler--Bernoulli; the Timoshenko beam takes only $0.09\,\%$ off it ($39.92$\,Hz), shear and rotary inertia being negligible at the wavelength of the fundamental. Adding a 200\,g tuner at the muzzle drops $f_1$ by about $14\,\%$ (from 39.9 to 34.1 Hz), a 400\,g tuner by $25\,\%$. The higher modes drop further: from 0 to 400\,g, $26\,\%$ for mode~2, $35$ and $37\,\%$ for modes~3 and~4. The overhang widens the gap: over the full travel of a 100\,g tuner (0 to 200\,mm), $f_1$ drops by only $7\,\%$, $f_3$ and $f_4$ by $29$ and $25\,\%$. This is what makes these two modes, not the fundamental, the carriers of the tuning (section~\ref{sec:decomposition}).
 
 	\begin{figure}[!htb]
 		\centering
@@ -479,9 +545,9 @@
 	\begin{equation}
 		\theta(L,t) \;=\; \sum_n \phi_n^{\theta(L)}\, q_n(t),
 	\end{equation}
-	where $\phi_n^{\theta(L)}$ is the rotation component of mode $n$ at the muzzle node. The first mode dominates the muzzle \emph{displacement}, but it does not carry the tuning: the bullet exits after a tenth of its cycle ($f_1 t_b \approx 0.09$), and the full travel of the tuner shifts its exit phase by only a hundredth of a cycle. Rayleigh damping being proportional, the decomposition is exact: the sum of the modal contributions, each integrated by the same scheme, recovers $\dot\theta(L,t_b)$ to within $10^{-10}$~MOA/ms (script \texttt{modal\_decomposition.jl}). Over the sweeps of section~\ref{sec:position}, modes~3 and~4 --- near 0.5 and 1~kHz once the tuner is fitted, seen $1.35$ and $2.6$ times by the bullet before it exits --- together carry $85$ to $105\,\%$ of the swing of $\dot\theta(L,t_b)$; mode~5 contributes up to $17\,\%$, the fundamental and modes~6 and above less than $1\,\%$ each. The tuner's travel lowers modes~3 and~4 by $29$ and $26\,\%$ (100\,g), which delays their exit phase by half a cycle and by $0.84$~cycle: enough to swing the muzzle from one extreme to the other.
+	where $\phi_n^{\theta(L)}$ is the rotation component of mode $n$ at the muzzle node. The first mode dominates the muzzle \emph{displacement}, but it does not carry the tuning: the bullet exits after a tenth of its cycle ($f_1 t_b \approx 0.09$), and the full travel of the tuner shifts its exit phase by only a hundredth of a cycle. Rayleigh damping being proportional, the decomposition is exact: the sum of the modal contributions, each integrated by the same scheme, recovers $\dot\theta(L,t_b)$ to within $10^{-10}$~MOA/ms (script \texttt{modal\_decomposition.jl}). Over the sweeps of section~\ref{sec:position}, modes~3 and~4 --- near 0.5 and 1~kHz once the tuner is fitted, seen $1.38$ and $2.6$ times by the bullet before it exits --- carry most of the swing of $\dot\theta(L,t_b)$: together $89\,\%$ over the mass sweep and $98\,\%$ over the overhang sweep at 100\,g, mode~5 contributing $13$ and $5\,\%$. At 200\,g the split is less clear-cut: mode~4 alone carries $92\,\%$ of the swing, but mode~3 takes $36\,\%$ off it, and modes~2 and~5 add $23$ and $22\,\%$; modes~3 and~4 together carry only $56\,\%$ (until 10 December 2026, with the Euler--Bernoulli beam: $85$ to $105\,\%$ over all three sweeps, mode~5 contributing up to $17\,\%$). The fundamental and modes~6 and above stay below $1.5\,\%$ each. The tuner's travel lowers modes~3 and~4 by $29$ and $25\,\%$ (100\,g), which delays their exit phase by half a cycle and by $0.81$~cycle: enough to swing the muzzle from one extreme to the other.
 
-	This split owes as much to the \emph{assumed} damping as to the barrel. Set to $\zeta = 1\,\%$ on modes~1 and~2, Rayleigh damping grows with frequency: $2.3$ and $4.4\,\%$ on modes~3 and~4, $7$ to $16\,\%$ on modes~5 to~7, which it has nearly extinguished by the time of exit. Less damped, the latter would take part in the tuning and make it steeper; more damped, modes~3 and~4 would reduce the tuner's authority --- by half around $\zeta = 10\,\%$. No published measurement settles the matter; the site's page ``Mesurer l'amortissement d'un canon'' proposes a protocol and quantifies both cases.
+	This split owes as much to the \emph{assumed} damping as to the barrel. Set to $\zeta = 1\,\%$ on modes~1 and~2, Rayleigh damping grows with frequency: $2.3$ and $4.3\,\%$ on modes~3 and~4, $7$ to $15\,\%$ on modes~5 to~7, which it has nearly extinguished by the time of exit. Less damped, the latter would take part in the tuning and make it steeper; more damped, modes~3 and~4 would reduce the tuner's authority --- by half around $\zeta = 10\,\%$. No published measurement settles the matter; the site's page ``Mesurer l'amortissement d'un canon'' proposes a protocol and quantifies both cases.
 
 	\paragraph{A transient regime, not an established standing wave.} A caveat is in order, one that Kolbe~\cite{KolbeSim} makes the heart of his argument: it is tempting to represent ``how a barrel vibrates'' by the \emph{analytic standing-wave solutions} of the beam equation. Yet these waves do \emph{not} form during the useful window. Their phase velocity is too low for a steady standing-wave regime to establish itself over the $t_b \approx 1$--$3$~ms of bullet passage: at that instant the barrel is still within the \emph{transient response} to the impulsive recoil moment, not in a settled periodic regime. This is precisely why the modal decomposition above is exploited here as a \emph{forced transient response} (integrated step by step by Newmark-$\beta$) rather than as a superposition of modes with frozen amplitudes, and why the reasoning of Section~\ref{sec:nodes} favours the \emph{temporal node} (the instantaneous state of the oscillation at $t_b$) over the spatial node (a property of a fully established mode).
 
@@ -631,29 +697,29 @@
 	\subsection{Validation by FEM + Newmark-$\beta$ simulation}
 	\label{sec:validation_num}
 
-	The \texttt{Julia} simulator accompanying this document (\texttt{simulation.jl}) implements the full formalism: FEM assembly, clamping, tuner, \emph{coupled} internal ballistics (pressure is integrated from a combustion law, so that momentum conservation is exact by construction; the ``burnout'' profile calibrated on $\tau_v$ used by earlier versions was abandoned on 19 July 2026), excitation by the breech recoil moment $M(t) = p(t)\,A_\text{bore}\,h_\text{offset}$, moving projectile load, Rayleigh damping and Newmark-$\beta$ scheme. There the lever arm $h_\text{offset}$ is $62.5$~mm. It is an \emph{effective} quantity, not a dimension: it places the model at the compensation optimum for a tuner setting lying within the real adjustment range. Its physical referent comes from the only published measurement of the excitation itself, Vaughn's~\cite{Vaughn} (strain gauges on the forward receiver ring of a .270~Win, chapter~4): the \emph{applied} moment he reports, $\sim 1500$~in-lb, corresponds to a lever arm of $11.9$~mm, hence $\sim 9$ to $12$~mm once carried over to .22~LR through \eqref{eq:hoffset_phys}. The ratio, of order $\mathbf{6}$, \emph{quantifies} what the clamped frame omits --- the rigid-body rotation of the firearm under recoil. Adopting the physical value instead, in the amputated model, makes it unusable: the derived target ($6.88$ MOA/ms) is no longer approached, in mass or in position. The systematic sweep in \texttt{sensitivity\_map.jl} generalises this finding: over four barrel lengths and five damping ratios, the lever arm \emph{required} to reach the target stays between $3.4$ and $13.8$ times the physical dimension. No setting closes that gap, which points to a missing mechanism rather than a badly chosen parameter. This diagnosis has since been refined (\texttt{sensitivity\_coupled.jl}): restoring that mechanism --- with the tuner tube treated as an elastic beam --- lowers the gap to $1.2$--$2.5$ times depending on damping, a near-miss rather than a wall, though the target still remains unreached at any physical setting. The only quantity confronted with measurement remains $\dot\theta(L,t_b)$.
+	The \texttt{Julia} simulator accompanying this document (\texttt{simulation.jl}) implements the full formalism: FEM assembly, clamping, tuner, \emph{coupled} internal ballistics (pressure is integrated from a combustion law, so that momentum conservation is exact by construction; the ``burnout'' profile calibrated on $\tau_v$ used by earlier versions was abandoned on 19 July 2026), excitation by the breech recoil moment $M(t) = p(t)\,A_\text{bore}\,h_\text{offset}$, moving projectile load, Rayleigh damping and Newmark-$\beta$ scheme. There the lever arm $h_\text{offset}$ is $62.5$~mm. It is an \emph{effective} quantity, not a dimension: it places the model at the compensation optimum for a tuner setting lying within the real adjustment range. Its physical referent comes from the only published measurement of the excitation itself, Vaughn's~\cite{Vaughn} (strain gauges on the forward receiver ring of a .270~Win, chapter~4): the \emph{applied} moment he reports, $\sim 1500$~in-lb, corresponds to a lever arm of $11.9$~mm, hence $\sim 9$ to $12$~mm once carried over to .22~LR through \eqref{eq:hoffset_phys}. The ratio, of order $\mathbf{6}$, \emph{quantifies} what the clamped frame omits --- the rigid-body rotation of the firearm under recoil. Adopting the physical value instead, in the amputated model, makes it unusable: the derived target ($6.88$ MOA/ms) is no longer approached, in mass or in position. The systematic sweep in \texttt{sensitivity\_map.jl} generalises this finding: over four barrel lengths and five damping ratios, the lever arm \emph{required} to reach the target stays between $3.4$ and $14.3$ times the physical dimension. No setting closes that gap, which points to a missing mechanism rather than a badly chosen parameter. This diagnosis has since been refined (\texttt{sensitivity\_coupled.jl}): restoring that mechanism --- with the tuner tube treated as an elastic beam --- lowers the gap to $1.4$--$2.6$ times depending on damping, a near-miss rather than a wall, though the target still remains unreached at any physical setting. The only quantity confronted with measurement remains $\dot\theta(L,t_b)$.
 
 	\begin{figure}[!htb]
 		\centering
 		\includegraphics[width=0.85\linewidth]{plot_tir_nominal.png}
-		\caption{Simulated transient response for the nominal configuration (200\,g tuner mounted at the muzzle, $h_\text{offset} = 62.5$ mm). From top to bottom: deflection $y(L,t)$, muzzle angle $\theta(L,t)$, and angular velocity $\dot\theta(L,t)$. The red dashed line marks $t_b = 2.57$ ms (coupled internal ballistics); the green dotted line indicates the \emph{derived} target ($6.88$ MOA/ms). At $t_b$ this zero-overhang configuration gives $\dot\theta = -0.24$ MOA/ms --- the tuner has indeed straightened the bare barrel, which reads $-2.09$, but the sign stays negative: it is the overhang, not mass alone, that brings $\dot\theta$ to the right side (up to $+6.39$ at $65$ mm). See the caveat below.}
+		\caption{Simulated transient response for the nominal configuration (200\,g tuner mounted at the muzzle, $h_\text{offset} = 62.5$ mm). From top to bottom: deflection $y(L,t)$, muzzle angle $\theta(L,t)$, and angular velocity $\dot\theta(L,t)$. The red dashed line marks $t_b = 2.57$ ms (coupled internal ballistics); the green dotted line indicates the \emph{derived} target ($6.88$ MOA/ms). At $t_b$ this zero-overhang configuration gives $\dot\theta = +2.53$ MOA/ms --- the tuner has straightened the bare barrel, which reads $-4.02$, as far as the right sign, but to only a little over a third of the target: it is the overhang that brings $\dot\theta$ close to it (up to $+6.51$ at $50$ mm). With the Euler--Bernoulli beam, until 10 December 2026, this configuration gave $-0.24$, and the sign stayed negative. See the caveat below.}
 		\label{fig:reponse_transitoire}
 	\end{figure}
 
 	\begin{figure}[!htb]
 		\centering
 		\includegraphics[width=0.85\linewidth]{plot_balayage_tuner.png}
-		\caption{Parameter sweep on the tuner mass $m_t \in [0, 400]$\,g (other parameters fixed). From top to bottom: (i)~$\dot\theta(L,t_b)$ \emph{changes sign}, but not monotonically: from $-2.1$ MOA/ms for the bare barrel (muzzle descending at exit), it dips to $-7.8$ around 150\,g, swings up to $+5.8$ around 250\,g (rising), then falls back to $+1.2$ to $+1.6$ beyond 350\,g. The swing is Kolbe's mechanism; its steepness comes from modes~3 and~4, which the mass lowers by $36$ and $38\,\%$ over the range (section~\ref{sec:decomposition}); (ii)~$\theta(L,t_b)$ goes from $-231$ µrad (bare barrel) to $+491$ µrad around 200\,g, then back down to $-112$ µrad at 400\,g: the mean point of impact moves with the mass; (iii)~$f_1$ decreases monotonically from 39.9 to 30.1 Hz (relation predicted by the Rayleigh quotient, equation \eqref{eq:dwdmt}). The horizontal line is the \emph{derived} target ($6.88$ MOA/ms), not Kolbe's, as the legend of earlier versions of the figure wrongly stated.}
+		\caption{Parameter sweep on the tuner mass $m_t \in [0, 400]$\,g (other parameters fixed). From top to bottom: (i)~$\dot\theta(L,t_b)$ \emph{changes sign}, but not monotonically: from $-4.0$ MOA/ms for the bare barrel (muzzle descending at exit), it dips to $-7.5$ around 125\,g, swings up to $+5.8$ around 225\,g (rising), then falls back to $+0.8$ to $+1.6$ beyond 350\,g. The swing is Kolbe's mechanism; its steepness comes from modes~3 and~4, which the mass lowers by $35$ and $37\,\%$ over the range (section~\ref{sec:decomposition}); (ii)~$\theta(L,t_b)$ goes from $-155$ µrad (bare barrel) to $+472$ µrad around 175\,g, then back down to $-94$ µrad at 400\,g: the mean point of impact moves with the mass; (iii)~$f_1$ decreases monotonically from 39.9 to 30.1 Hz (relation predicted by the Rayleigh quotient, equation \eqref{eq:dwdmt}). The horizontal line is the \emph{derived} target ($6.88$ MOA/ms), not Kolbe's, as the legend of earlier versions of the figure wrongly stated.}
 		\label{fig:balayage_tuner}
 	\end{figure}
 
 	\paragraph{What the model predicts for $\tau_v$, and what must not be read into it.} The internal ballistics is now \emph{coupled}: pressure is integrated from a combustion law, momentum conservation is exact by construction, and $\tau_v = -\partial t_b/\partial v_0$ ceases to be a calibrated parameter and becomes a \emph{prediction}. The model yields $\tau_v = 7.62\ \mu$s/(m/s) at its barrel length ($660$~mm) and $t_b = 2.57$~ms. This value must not be conflated with Kolbe's measured $8.8$: on the one hand $\tau_v$ \emph{depends on barrel length} ($7.07$ at $610$~mm, $8.74$ at $762$), and Kolbe's bench length is documented nowhere; on the other, the earlier ``burnout'' profile that \emph{appeared} to reproduce $8.8$ did so because it was calibrated to --- precisely the borrowed-target error corrected in the status box at the head of this document. What is \emph{actually} validated is Kolbe's kinematic chain on \emph{his} figures, by two independent routes (\texttt{kolbe\_validation.jl}: $0.016 \times 375 = 6.0$ MOA/ms recovered to $1\,\%$) --- a validation of the \emph{theory}, not of our simulator.
 
-	What remains out of reach is the \emph{absolute amplitude}. At $t_b = 2.57$~ms, the clamped model gives $\dot\theta(L,t_b)$ of the right \emph{sign} --- negative for the bare barrel ($-2.09$ MOA/ms, muzzle descending, like Kolbe's measured $-9.4$), highly sensitive to the muzzle mass mounted with no overhang (from $-7.8$ at 150\,g to $+5.8$ at 250\,g; $-0.24$ at 200\,g, $+1.6$ at 400\,g), raised to $+6.39$ by screwing a 200\,g tuner out to $65$~mm --- but short of the \emph{derived} target of $6.88$ MOA/ms. And this shortfall is not a matter of setting: the systematic sweep in \texttt{sensitivity\_map.jl}, over four barrel lengths and five damping ratios, shows that reaching the target would require a lever arm of $3.4$ to $13.8$ times its physical value, \emph{without exception}. This is the symptom, already encountered, of the \emph{rigid-body rotation} absent from the clamped model, not a defect of the ballistic profile. A model that \emph{does} contain that rotation (\texttt{sensitivity\_coupled.jl}) confirms and quantifies it: the shortfall there is only $1.2$ to $2.5$ times depending on damping --- so the ``$3.4$--$13.8$'' was largely a measure of what the clamping omits. Notably, the move to coupled ballistics \emph{improves} the qualitative agreement: at the former $t_b \approx 2.5$~ms the bare barrel came out \emph{rising} (wrong sign); at the correct time it comes out \emph{descending}, consistent with Kolbe.
+	What remains out of reach is the \emph{absolute amplitude}. At $t_b = 2.57$~ms, the clamped model gives $\dot\theta(L,t_b)$ of the right \emph{sign} --- negative for the bare barrel ($-4.02$ MOA/ms, muzzle descending, like Kolbe's measured $-9.4$), highly sensitive to the muzzle mass mounted with no overhang (from $-7.5$ at 125\,g to $+5.8$ at 225\,g; $+2.53$ at 200\,g, $+1.6$ at 400\,g), raised to $+6.51$ by screwing a 200\,g tuner out to $50$~mm --- but short of the \emph{derived} target of $6.88$ MOA/ms. And this shortfall is not a matter of setting: the systematic sweep in \texttt{sensitivity\_map.jl}, over four barrel lengths and five damping ratios, shows that reaching the target would require a lever arm of $3.4$ to $14.3$ times its physical value, \emph{without exception}. This is the symptom, already encountered, of the \emph{rigid-body rotation} absent from the clamped model, not a defect of the ballistic profile. A model that \emph{does} contain that rotation (\texttt{sensitivity\_coupled.jl}) confirms and quantifies it: the shortfall there is only $1.4$ to $2.6$ times depending on damping --- so the ``$3.4$--$14.3$'' was largely a measure of what the clamping omits. Notably, the move to coupled ballistics \emph{improves} the qualitative agreement: at the former $t_b \approx 2.5$~ms the bare barrel came out \emph{rising} (wrong sign); at the correct time it comes out \emph{descending}, consistent with Kolbe.
 
 	This amplitude deficit has since been \emph{lifted} by the free-recoiling rifle model (\texttt{harral\_rifle\_sweep.jl}, \texttt{kolbe\_amplitude.jl}): with the physically anchored recoil moment ($\int A_\text{bore}\,p\,dt = (1+\beta)\,m_p\,v$), the peak of $|\dot\theta|$ reaches $\sim 5$ MOA/ms for a one-inch bore height, $\sim 10$ for two inches --- Kolbe's order of magnitude, with no fitting parameter. Yet the rigid-body rotation contributes only $\sim 0.2$ MOA/ms: it is not what supplies the amplitude, but the elastic \emph{whip} it excites once the breech is freed. Only the \emph{exact} match of $\dot\theta(L,t_b)$ --- its phase at exit --- remains out of reach, depending on the real whip frequency and exit time, which are unpublished.
 
-	These plots illustrate a distinction essential for the shooter: the tuner acts \emph{primarily on the mean point of impact} (via $\theta(L,t_b)$) and \emph{secondarily on the vertical dispersion} (via $\dot\theta(L,t_b)$). The optimality window in $\dot\theta$ is wide (some forty millimetres of travel within 1~MOA/ms of the target, section~\ref{sec:position}): the modes that carry the tuning are seen only one to three times before exit, and the full travel delays their exit phase by only half a cycle to $0.84$~cycle. The tuner adjustment then mainly serves to compensate for the velocity spread, while the sight adjustment takes care of the POI shift.
+	These plots illustrate a distinction essential for the shooter: the tuner acts \emph{primarily on the mean point of impact} (via $\theta(L,t_b)$) and \emph{secondarily on the vertical dispersion} (via $\dot\theta(L,t_b)$). The optimality window in $\dot\theta$ is wide (some forty millimetres of travel within 1~MOA/ms of the target, section~\ref{sec:position}): the modes that carry the tuning are seen only one to three times before exit, and the full travel delays their exit phase by only half a cycle to $0.81$~cycle. The tuner adjustment then mainly serves to compensate for the velocity spread, while the sight adjustment takes care of the POI shift.
 
 	\subsection{Tuning by position: the effective adjustment parameter}
 	\label{sec:position}
@@ -674,11 +740,11 @@
 	\begin{figure}[!htb]
 		\centering
 		\includegraphics[width=0.85\linewidth]{plot_balayage_position.png}
-		\caption{Tuning by position at fixed mass, for two masses bracketing the real range (100 and 200\,g). Top: $\dot\theta(L,t_b)$ against the overhang $d$; the green band marks $\pm 1$ MOA/ms around the derived target ($6.88$ MOA/ms). The overhang alone moves the angular rate from $-7.0$ to $+6.4$ MOA/ms (100\,g) or from $-0.2$ to $+6.4$ (200\,g): in both cases the travel takes an uncompensated rifle to within $0.5$ MOA/ms of the target. Bottom: $f_1$ decreases with $d$, position shifting the same modal frequencies as mass does --- by only $7\,\%$ for $f_1$ over the travel at 100\,g, by $29$ and $26\,\%$ for modes~3 and~4, which carry the tuning (section~\ref{sec:decomposition}).}
+		\caption{Tuning by position at fixed mass, for two masses bracketing the real range (100 and 200\,g). Top: $\dot\theta(L,t_b)$ against the overhang $d$; the green band marks $\pm 1$ MOA/ms around the derived target ($6.88$ MOA/ms). The overhang alone moves the angular rate from $-7.3$ to $+6.5$ MOA/ms (100\,g) or from $+2.5$ to $+6.5$ (200\,g): the travel takes an uncompensated (100\,g) or barely compensated (200\,g) rifle to within $0.4$ MOA/ms of the target. Bottom: $f_1$ decreases with $d$, position shifting the same modal frequencies as mass does --- by only $7\,\%$ for $f_1$ over the travel at 100\,g, by $29$ and $25\,\%$ for modes~3 and~4, which carry the tuning (section~\ref{sec:decomposition}).}
 		\label{fig:balayage_position}
 	\end{figure}
 
-	Three results emerge. First, \emph{position alone suffices to tune}: there is no need to change weights, as the tuner travel spans the whole useful range. Second, \emph{the weight determines where along the travel}, not whether tuning is possible: $\dot\theta$ comes closest to the target near $d \approx 115$~mm at 100\,g and near $d \approx 65$~mm at 200\,g --- without reaching it, the maximum of $6.39$ remaining below the $6.88$ required --- the lighter the mass, the further the sweet spot from the muzzle. Third, \emph{the optimum is broad} in both cases: the region within 1 MOA/ms of the target spans $40$~mm of travel at 100\,g ($100$ to $140$~mm) as at 200\,g ($45$ to $85$~mm). Mass and position thus form a single \emph{tuning space}, the weight fixing the curve and the position tuning along it.
+	Three results emerge. First, \emph{position alone suffices to tune}: there is no need to change weights, as the tuner travel spans the whole useful range. Second, \emph{the weight determines where along the travel}, not whether tuning is possible: $\dot\theta$ comes closest to the target near $d \approx 100$~mm at 100\,g and near $d \approx 50$~mm at 200\,g --- without reaching it, the maximum of $6.52$ remaining below the $6.88$ required --- the lighter the mass, the further the sweet spot from the muzzle. Third, \emph{the optimum is broad} in both cases: the region within 1 MOA/ms of the target spans $40$~mm of travel at 100\,g ($85$ to $125$~mm) as at 200\,g ($30$ to $70$~mm). With the Euler--Bernoulli beam, until 10 December 2026, these dimensions were $115$ and $65$~mm, the maximum $6.39$. Mass and position thus form a single \emph{tuning space}, the weight fixing the curve and the position tuning along it.
 
 	\paragraph{Typical masses.} Manufacturers' published weights bracket the range:
 	\begin{center}
@@ -696,7 +762,7 @@
 	\end{center}
 	that is, $\sim 115$ to 230~g for a muzzle tuner. These figures do not, however, describe comparable objects: with Harrell's or Ezell the entire body constitutes the mass, tuned by screwing it over a few millimetres of thread; the Starik carbon tube is the opposite architecture, a light tube in which a small mass slides over several centimetres, so that its $\sim 200$~g assembly weight is not the moving mass, which is not published. The two curves in figure~\ref{fig:balayage_position} bracket both regimes.
 
-	\paragraph{Aim for the node, not the number.} Section~\ref{sec:cinematique} states the compensation condition in two forms: a target angular rate, but also and above all an \emph{exit near a rising temporal node}, where $\theta = 0$ and $\dot\theta$ is maximal. An earlier version of this document claimed the two forms \emph{coincide by quadrature}. \textbf{That is wrong, and the error is worth explaining}: the quadrature is real, but it concerns \emph{time} --- at fixed overhang, $\dot\theta(t)$ is indeed maximal when $\theta(t)$ crosses zero. It says nothing about the sweep in \emph{position}, which changes both the amplitude and the phase of the system. The sweep shows it: $\dot\theta$ peaks near $115$~mm while $\theta$ only vanishes at $147$~mm. This conflated two quadratures, one temporal and true, the other positional and false --- and it was that conflation which suggested tuning on the number amounted to tuning on the node. As long as the excitation was assumed identical on every shot the discrepancy had no visible consequence; once it varies (point~12) it is paid for, the sensitivity to that variability being proportional to the \emph{absolute} angle $\theta(t_b)$. The derived target is $6.88$ MOA/ms and $\dot\theta$ peaks at $6.39$: it is reachable at \emph{no} setting, so ``closest to target'' falls back on the \emph{maximum} of $\dot\theta$ --- $115$~mm at 100\,g, $65$~mm at 200\,g --- which is not the node. The variability simulator (\texttt{variability.jl}) puts the gap at a \textbf{factor of 2.5} at 100\,g and \textbf{2.3} at 200\,g in predicted dispersion ($0.94$ against $0.38$~mm standard deviation at 50~m at 100\,g; $0.77$ against $0.34$~mm at 200\,g, whose minimum lies at $85$~mm), the dispersion minimum at 100\,g lying at $\sim 140$~mm (a bracket, not a dimension: the node's position depends on the tuner's own inertia, hence on its architecture --- the model describes a thin-walled tube assembly here, whose radius of gyration follows from the mass installed, about $2.8$~cm at 100\,g and $5.0$~cm at 200\,g). That dimension has already moved several times: an earlier version quoted $110$~mm, the tuner's inertia being treated there as a constant independent of the mass installed. Such an overhang is only achievable with the tube architecture (Starik/Centra, tubes of 19 to 36~cm), not with a screw-on body; the added static droop is negligible (a few hundredths of a millimetre). The connection, however, \textbf{can no longer be taken as rigid}: the tube assembly resonates between $0.7$ and $1.8$~kHz for 100 to 200\,g carried 10 to 15~cm out on a steel tube (\texttt{flexible\_tube.jl}), far above the fundamental mode ($35$~Hz) --- from which an earlier version inferred rigidity --- but \emph{within} the band of modes~3 and~4 that carry the tuning, or just above it (section~\ref{sec:decomposition}). In the band that matters the tube therefore has dynamics of its own, and modelling it as a point mass carrying an inertia becomes unjustified: an \textbf{unresolved} limit, specific to the tube architecture. The result also vindicates the \emph{ladder tune}: a shooter who sweeps the travel and keeps the best group finds the node without computing it, where aiming at an angular-rate figure leads away from it. \emph{Status}: the mis-placement follows from the criterion of section~\ref{sec:cinematique} and is readable off the sweep; its quantified \emph{cost}, however, depends on the variability model and its least secure parameter --- a testable, unvalidated prediction.
+	\paragraph{Aim for the node, not the number.} Section~\ref{sec:cinematique} states the compensation condition in two forms: a target angular rate, but also and above all an \emph{exit near a rising temporal node}, where $\theta = 0$ and $\dot\theta$ is maximal. An earlier version of this document claimed the two forms \emph{coincide by quadrature}. \textbf{That is wrong, and the error is worth explaining}: the quadrature is real, but it concerns \emph{time} --- at fixed overhang, $\dot\theta(t)$ is indeed maximal when $\theta(t)$ crosses zero. It says nothing about the sweep in \emph{position}, which changes both the amplitude and the phase of the system. The sweep shows it: $\dot\theta$ peaks near $100$~mm while $\theta$ only vanishes at $137$~mm. This conflated two quadratures, one temporal and true, the other positional and false --- and it was that conflation which suggested tuning on the number amounted to tuning on the node. As long as the excitation was assumed identical on every shot the discrepancy had no visible consequence; once it varies (point~12) it is paid for, the sensitivity to that variability being proportional to the \emph{absolute} angle $\theta(t_b)$. The derived target is $6.88$ MOA/ms and $\dot\theta$ peaks at $6.52$: it is reachable at \emph{no} setting, so ``closest to target'' falls back on the \emph{maximum} of $\dot\theta$ --- $100$~mm at 100\,g, $50$~mm at 200\,g --- which is not the node. The variability simulator (\texttt{variability.jl}) puts the gap at a \textbf{factor of 2.5} at both masses in predicted dispersion ($1.10$ against $0.43$~mm standard deviation at 50~m at 100\,g; $0.94$ against $0.38$~mm at 200\,g, whose minimum lies at $75$~mm), the dispersion minimum at 100\,g lying at $\sim 130$~mm (a bracket, not a dimension: the node's position depends on the tuner's own inertia, hence on its architecture --- the model describes a thin-walled tube assembly here, whose radius of gyration follows from the mass installed, about $2.8$~cm at 100\,g and $5.0$~cm at 200\,g). That dimension has already moved several times: an earlier version quoted $110$~mm, the tuner's inertia being treated there as a constant independent of the mass installed; it was $140$~mm with the Euler--Bernoulli beam, until 10 December 2026. Such an overhang is only achievable with the tube architecture (Starik/Centra, tubes of 19 to 36~cm), not with a screw-on body; the added static droop is negligible (a few hundredths of a millimetre). The connection, however, \textbf{can no longer be taken as rigid}: the tube assembly resonates between $0.7$ and $1.6$~kHz for 100 to 200\,g carried 10 to 15~cm out on a steel tube (\texttt{flexible\_tube.jl}), far above the fundamental mode ($35$~Hz) --- from which an earlier version inferred rigidity --- but \emph{within} the band of modes~3 and~4 that carry the tuning, or just above it (section~\ref{sec:decomposition}). In the band that matters the tube therefore has dynamics of its own, and modelling it as a point mass carrying an inertia becomes unjustified: an \textbf{unresolved} limit, specific to the tube architecture. The result also vindicates the \emph{ladder tune}: a shooter who sweeps the travel and keeps the best group finds the node without computing it, where aiming at an angular-rate figure leads away from it. \emph{Status}: the mis-placement follows from the criterion of section~\ref{sec:cinematique} and is readable off the sweep; its quantified \emph{cost}, however, depends on the variability model and its least secure parameter --- a testable, unvalidated prediction.
 
 	\paragraph{Fineness of adjustment.} The steps recorded on a Starik/Centra tuner --- weight carrier in 10~mm increments, fine adjustment at 5 turns per 2.5~mm, i.e.\ a 0.5~mm pitch --- correspond, on the curve of figure~\ref{fig:balayage_position}, to $\sim 0.01$ MOA/ms per turn near the optimum (up to $\sim 0.04$ on the steep part). The width of the optimum, $\sim 40$~mm or $\sim 80$ turns, explains why a \emph{ladder tune} converges without demanding turn-level precision.
 
@@ -705,7 +771,7 @@
 
 	The preceding formalism, validated numerically by the finite-element simulation, leads to several exploitable conclusions.
 
-	\paragraph{1. Effect of a muzzle mass.} Adding a mass at the muzzle \emph{lowers} every natural frequency (cf.\ \eqref{eq:dwdmt}). For the reference barrel, from 0 to 400\,g, the fundamental goes from 39.9 to 30.1\,Hz; but the bullet sees only a tenth of its cycle, and this shift moves its exit phase by only a few hundredths of a cycle. It is modes~3 and~4, seen one to three times before exit, that the tuner tunes: the mass lowers them by $36$ and $38\,\%$ over the same range, and the full travel of a 100\,g tuner (0 to 200\,mm) by $29$ and $26\,\%$, enough to delay their exit phase by half a cycle and by $0.84$~cycle (section~\ref{sec:decomposition}).
+	\paragraph{1. Effect of a muzzle mass.} Adding a mass at the muzzle \emph{lowers} every natural frequency (cf.\ \eqref{eq:dwdmt}). For the reference barrel, from 0 to 400\,g, the fundamental goes from 39.9 to 30.1\,Hz; but the bullet sees only a tenth of its cycle, and this shift moves its exit phase by only a few hundredths of a cycle. It is modes~3 and~4, seen one to three times before exit, that the tuner tunes: the mass lowers them by $35$ and $37\,\%$ over the same range, and the full travel of a 100\,g tuner (0 to 200\,mm) by $29$ and $25\,\%$, enough to delay their exit phase by half a cycle and by $0.81$~cycle (section~\ref{sec:decomposition}).
 
 	\paragraph{2. Direction of adjustment.} Extending the effective tuner position (screwing it outward) increases $J_t$ and the lever arm, which amplifies the mass effect and lowers the natural frequencies, above all those of modes~2 to~4. This is the action that ``slows down'' the muzzle kinematics and delays the zero crossing of $\theta(L,t)$: useful for slower ammunition (delayed exit $t_b$).
 
@@ -713,11 +779,11 @@
 
 	\paragraph{4. Physical limits.} The tuner does not remove the intrinsic dispersion of the ammunition: it converts a vertical dispersion into a genuinely tighter group only if \eqref{eq:compensation} is satisfied to within a few MOA/ms. The horizontal dispersion, independent of the ($\Delta v_0,\, \theta_\text{out}$) pair, is not compensated. The expected on-target gain therefore remains bounded by the other error sources (wind, bullet imbalance, parallax, sight).
 
-	\paragraph{5. The higher modes carry the tuning.} Modes~3 and~4 are not a parasitic oscillation superposed on the fundamental: they are what carries the tuning (section~\ref{sec:decomposition}). Two consequences. First, the setting is sensitive to anything that shifts their frequencies: the ammunition lot (point~3), barrel heating (for $+30$ to $+60\,^\circ$C, $0.5$ to $1.1\,\%$ in frequency, and an optimum that moves 4 to 8.5~mm closer to the muzzle at 100\,g), the beam theory itself (ten to fifteen millimetres, section~\ref{sec:math}). Second, the model assumes modes~5 and above to be damped to the point of contributing almost nothing; if they were less damped, they would take part in the tuning, and the useful setting ranges would narrow (to $5$~mm at most if $\zeta = 1\,\%$ on modes~5 to~7, against some forty millimetres). Only a damping measurement can settle this.
+	\paragraph{5. The higher modes carry the tuning.} Modes~3 and~4 are not a parasitic oscillation superposed on the fundamental: they are what carries the tuning (section~\ref{sec:decomposition}). Two consequences. First, the setting is sensitive to anything that shifts their frequencies: the ammunition lot (point~3), barrel heating (for $+30$ to $+60\,^\circ$C, $0.5$ to $1.1\,\%$ in frequency, and an optimum that moves 4 to 8~mm closer to the muzzle at 100\,g), the beam theory itself (ten to fifteen millimetres between Euler--Bernoulli and Timoshenko, section~\ref{sec:math}). Second, the model assumes modes~5 and above to be damped to the point of contributing almost nothing; if they were less damped, they would take part in the tuning, and the useful setting ranges would narrow (to $15$~mm at most if $\zeta = 1\,\%$ on modes~5 to~7 --- $5$~mm under Euler--Bernoulli ---, against some forty millimetres). Only a damping measurement can settle this.
 
 	\paragraph{6. Range of validity: centerfire \emph{vs} rimfire.} A caveat of intellectual honesty, stated by Kolbe himself~\cite{KolbeSim}, deserves to be reported. The \emph{principle} of positive compensation (Sections~\ref{sec:intro} and~\ref{sec:cinematique}) is general and was first established for rimfire. The \emph{impulsive recoil-moment excitation model} adopted here (and in Kolbe's simulator), however, is chiefly relevant to \emph{centerfire} calibres: there the pressure--time curve is long ($\sim 1$~ms, peak $\sim 350$~MPa $\approx 50{,}000$~psi, .308~Win-like profile) and the recoil high, so that the recoil moment does dominate the onset of vibration. For the \emph{.22~LR}, the pressure pulse is so brief that, according to Kolbe, the recoil moment alone reproduces the observed vibrations poorly: \emph{other} excitation sources (rifling engagement, the moving projectile's weight effect, assembly play) take a comparable share. Our model does not include them: of contributions (b) and (c) of Section~\ref{sec:excitation}, it keeps only the projectile's weight, and the bullet's inertia forces and the Bourdon effect, quantified separately, change $\dot\theta(L,t_b)$ by less than $0.1$~MOA/ms. Until 2026-12-10 this document stated that it captured them partially. The rimfire numbers given here should therefore be read as \emph{calibrated orders of magnitude}, not absolute predictions. Direct experimental validation (Section~\ref{sec:validation_num}) remains the reference for rimfire.
 
-	\paragraph{7. A planar model: vertical vibration only.} A second caveat of intellectual honesty concerns the dimensionality of the model. The whole preceding development is \emph{planar}: the Euler--Bernoulli beam \eqref{eq:EB} is solved in a single plane and describes only the \emph{vertical} component of the muzzle oscillation. Nothing, however, forces the barrel to vibrate only vertically: in reality the muzzle traces a \emph{two-dimensional orbit} (an elliptical ``whip''), and its horizontal component --- already noted as uncompensated in point~4 --- is corrected by no positive-compensation mechanism. It adds to the residual dispersion and sets a floor on the achievable precision. If the vertical model nonetheless remains relevant to first order, it is because \emph{two effects break the symmetry} and privilege the vertical plane: \emph{gravity}, which imposes a static sag and orients the dominant mode; and the \emph{recoil geometry}, whose muzzle-rise couple (bore above the centre of gravity, Section~\ref{sec:intro}) is essentially vertical. Above all, positive compensation \eqref{eq:compensation} does not require the vibration to be \emph{purely} vertical: it suffices that the vertical component of the muzzle angle correlate, in the right direction, with the exit time $t_b$ (hence with the muzzle velocity). The horizontal motion adds noise without destroying this benefit, which the empirical success of tuners in .22~LR benchrest confirms. The planar model is therefore a \emph{first-order} model: useful and predictive, but which structurally underestimates the real dispersion.
+	\paragraph{7. A planar model: vertical vibration only.} A second caveat of intellectual honesty concerns the dimensionality of the model. The whole preceding development is \emph{planar}: the Timoshenko beam \eqref{eq:timo} is solved in a single plane and describes only the \emph{vertical} component of the muzzle oscillation. Nothing, however, forces the barrel to vibrate only vertically: in reality the muzzle traces a \emph{two-dimensional orbit} (an elliptical ``whip''), and its horizontal component --- already noted as uncompensated in point~4 --- is corrected by no positive-compensation mechanism. It adds to the residual dispersion and sets a floor on the achievable precision. If the vertical model nonetheless remains relevant to first order, it is because \emph{two effects break the symmetry} and privilege the vertical plane: \emph{gravity}, which imposes a static sag and orients the dominant mode; and the \emph{recoil geometry}, whose muzzle-rise couple (bore above the centre of gravity, Section~\ref{sec:intro}) is essentially vertical. Above all, positive compensation \eqref{eq:compensation} does not require the vibration to be \emph{purely} vertical: it suffices that the vertical component of the muzzle angle correlate, in the right direction, with the exit time $t_b$ (hence with the muzzle velocity). The horizontal motion adds noise without destroying this benefit, which the empirical success of tuners in .22~LR benchrest confirms. The planar model is therefore a \emph{first-order} model: useful and predictive, but which structurally underestimates the real dispersion.
 
 	\paragraph{8. A distance-specific tuning.} The optimal angular velocity \eqref{eq:dthetaopt} is \emph{proportional to the shooting distance}: $\dot\theta_\text{out}^\star = -\,gD/(v_0^3\,\tau_v) \propto D$. A tuner tuned for $D = 50$~m therefore realises equality \eqref{eq:compensation} only at that distance; at another distance, the ballistic term (in $\partial h_\text{bal}/\partial v_0 \propto D^2$) and the angular term (in $\dot\theta_\text{out}\,D$) no longer cancel exactly and the compensation becomes \emph{partial} --- under-compensation beyond the tuning distance, over-compensation short of it ---, the velocity dispersion gradually reappearing as vertical stringing. The lesson is that positive compensation does not \emph{reduce} the muzzle-velocity dispersion of the lot (the velocity standard deviation is unchanged): it \emph{masks} its vertical effect, and only near the tuning distance. A lot with a low velocity standard deviation therefore remains preferable, and a tuner is best verified at the competition distance. The phenomenon is nonetheless gradual: a setting established at short range retains part of its benefit at longer range as long as the intrinsic group remains smaller than the ballistic stringing it corrects.
 
@@ -727,21 +793,21 @@
 
 	\paragraph{10. In a vice or at the shoulder? The support condition \emph{is} the mechanism.} The most common practical question --- should one tune with the rifle clamped in a vice, to ``remove the human factor''? --- calls for a blunt answer: \emph{no}, and not for reasons of realism, but because a rigid vice \emph{suppresses the very phenomenon one is trying to tune}. The driving moment \eqref{eq:moment_recul} exists only because the rifle \emph{recoils and pivots about its centre of gravity} (section~\ref{sec:excitation}); rigidly clamping the base cancels that term, leaving only elastic bending of the tube, which produces \emph{no} compensation at all. Kolbe's own test rig was a clamp --- but he points out that it was not rigid: ``The relatively thin base plate flexed under recoil and allowed the barrel clamp to rotate backwards, resulting in an upwards vertical muzzle flip.'' A truly rigid clamp would have shown nothing. For \emph{benchrest}, the matter is settled: shooting off bags is, in Kolbe's words, ``a fair approximation'' of the free recoil the model assumes. For \emph{shouldered or prone shooting}, however, shouldering adds effective mass and constrains the rotation: since the amplitude scales as $h_\text{cg}/m_r$ \eqref{eq:hoffset_phys}, a tune established in free recoil has no reason to remain optimal when shouldered. Kolbe is cautious (``if a small calibre rifle is gripped tightly or pulled hard into the shoulder then the recoil dynamics could be affected'') and did not measure it. On present knowledge the prudent rule is therefore: \emph{tune in the position you shoot}, and re-check the tune if you change position or hold.
 
-	\paragraph{11. An unsuccessful recreation of Harral's study.} The analysis of point~9 was replayed within the FEM framework of this document --- an Euler--Bernoulli beam of \emph{variable section} reproducing Esten's \emph{reverse taper} contour, Newmark-$\beta$ transient response, then Harral's point-of-impact formula (muzzle projection $+$ vertical velocity $\times$ time of flight $-$ drop). The recreation \emph{fails}, and the diagnosis illuminates the limits of the clamped model. Three causes were identified, two of them corrected.
+	\paragraph{11. An unsuccessful recreation of Harral's study.} The analysis of point~9 was replayed within the FEM framework of this document --- a Timoshenko beam (Euler--Bernoulli until 10 December 2026) of \emph{variable section} reproducing Esten's \emph{reverse taper} contour, Newmark-$\beta$ transient response, then Harral's point-of-impact formula (muzzle projection $+$ vertical velocity $\times$ time of flight $-$ drop). The recreation \emph{fails}, and the diagnosis illuminates the limits of the clamped model. Three causes were identified, two of them corrected.
 
-	\emph{(i) Harral's muzzle projection is not vibration but static sag} (corrected). His page states it explicitly: ``Gravity is applied and the stock deforms as well as the barrel sag.'' His $-1.32''\to-2.42''$ describe a barrel sagging under the increasing weight of the tuner, before the shot is even fired. The script initially applied no gravity at all; it now applies the self-weight of barrel and tuner and starts from static equilibrium $\mathbf{U}_0 = \mathbf{K}_a^{-1}\mathbf{F}_\text{grav}$, giving $-1.13 / -1.41 / -1.61 / -2.02''$ against Harral's $-1.32 / -1.72 / -1.96 / -2.42''$: the same trend and the same order of magnitude \emph{with no fitting whatsoever}, the residual gap corresponding to the stock, which Harral models and this script ignores.
+	\emph{(i) Harral's muzzle projection is not vibration but static sag} (corrected). His page states it explicitly: ``Gravity is applied and the stock deforms as well as the barrel sag.'' His $-1.32''\to-2.42''$ describe a barrel sagging under the increasing weight of the tuner, before the shot is even fired. The script initially applied no gravity at all; it now applies the self-weight of barrel and tuner and starts from static equilibrium $\mathbf{U}_0 = \mathbf{K}_a^{-1}\mathbf{F}_\text{grav}$, giving $-1.11 / -1.39 / -1.59 / -1.99''$ against Harral's $-1.32 / -1.72 / -1.96 / -2.42''$: the same trend and the same order of magnitude \emph{with no fitting whatsoever}, the residual gap corresponding to the stock, which Harral models and this script ignores.
 
 	\emph{(ii) The calibration compared a dynamic amplitude with a static number} (corrected). Scaling the peak of the oscillation to $\approx 1.5''$ --- that is, to Harral's \emph{static} sag --- inflated the amplitude by roughly an order of magnitude. With the static sag now produced by gravity, that scaling has gone; but the consequence must be drawn: \emph{nothing in Harral's published data constrains the dynamic amplitude any longer}. It has become an acknowledged free parameter.
 
 	\emph{(iii) The boundary conditions describe a different system} (the decisive cause, unresolved). Harral models the entire rifle, free to recoil and rotate: ``The stock contacts the simulated sandbag rests with zero friction in the calculation. The rests are fixed in space.'' This is a \emph{frictionless unilateral support} --- neither a clamp nor a free-floating rifle. The clamped model, by contrast, suppresses all whole-body rotation, precisely the mechanism from which positive compensation arises (point~10). Only elastic bending remains: the 35~Hz fundamental is out of play and the muzzle angle oscillates at $\sim 400$~Hz, so that $t_b$ falls on a steep slope of this rapid oscillation. The value read there is not a compensation but a sample taken at an arbitrary instant, and the exit cannot be shifted to recover the phase: at 315~m/s over 63~cm, the absolute floor is 2.0~ms.
 
-	Adjusting the amplitude corrects nothing, as the addition of gravity demonstrated. Before correction, the computed dispersion \emph{decreased} as the muzzle was loaded ($0.148''$ bare $\to 0.085''$ at 16~oz) where Harral reports it \emph{increasing} ($0.091'' \to 0.183''$): the opposite physical conclusion. Once the amplitude was brought back to a realistic value and the internal ballistics corrected (the ``burnout'' profile then in force, $t_b = 2.69$~ms; the conclusion is insensitive to the later move to coupled ballistics), the inversion disappears and the dispersion clusters around the \emph{uncompensated} value --- $0.159 / 0.168 / 0.170 / 0.169''$ for the four masses, all close to $0.173''$, with no trace of Harral's structure. The system being linear, this was predictable: what is missing is not a scale factor but the \emph{rigid-body rotation} of the rifle under recoil. It is therefore a modelling gap, not an implementation error --- a gap since closed by the free-rifle model (section~\ref{sec:validation_num}).
+	Adjusting the amplitude corrects nothing, as the addition of gravity demonstrated. Before correction, the computed dispersion \emph{decreased} as the muzzle was loaded ($0.148''$ bare $\to 0.085''$ at 16~oz) where Harral reports it \emph{increasing} ($0.091'' \to 0.183''$): the opposite physical conclusion. Once the amplitude was brought back to a realistic value and the internal ballistics corrected (the ``burnout'' profile then in force, $t_b = 2.69$~ms; the conclusion is insensitive to the later move to coupled ballistics), the inversion disappears and the dispersion clusters around the \emph{uncompensated} value --- $0.161 / 0.169 / 0.170 / 0.169''$ for the four masses, all close to $0.173''$, with no trace of Harral's structure. The system being linear, this was predictable: what is missing is not a scale factor but the \emph{rigid-body rotation} of the rifle under recoil. It is therefore a modelling gap, not an implementation error --- a gap since closed by the free-rifle model (section~\ref{sec:validation_num}).
 
 	\emph{Methodological caveats.} The ``rigid muzzle'' line ($0.173''$) recovered to the hundredth is not a validation: it is obtained by subtracting two drop values Harral publishes himself, with no simulation involved. Nor can his modal analysis be reproduced, since \emph{he publishes no natural frequencies}. Finally, a trap awaits anyone replaying the exercise: in Harral's work, table and charts do not share the same reference --- ``The sag due to gravity was in the calculations, but subtracted out for the chart.'' The static sag is removed from the \emph{curves}, not from the \emph{proj} column of the table.
 
 	\paragraph{12. An excitation assumed identical on every shot.} The model applies \emph{exactly} the same recoil moment shot after shot: one and the same cartridge produces one and the same vibration, hence one and the same muzzle angle at exit. The assumption is convenient --- it licenses speaking of \emph{one} exit instant and \emph{one} optimal setting --- but it is false, and the discrepancy has been measured. Vaughn~\cite{Vaughn} instrumented the receiver ring with strain gauges: on a .270~Win, the peak moment is nominally 450~in-lb but \emph{varies from 300 to 600~in-lb between shots with the same lot}, i.e. $\sim \pm 30\,\%$, the timing of the peak shifting as well. He attributes most of it to bolt-thrust variations and receiver asymmetries. On his unmodified rifle this \emph{variability} --- not the mean vibration --- accounts on its own for $\sim 0.8$~inch ($\sim 20$~mm) of dispersion at 100~yards. Three consequences for this document: a tuner set on \emph{mean} behaviour still suffers that spread, which is a \emph{floor} on a par with the ammunition's own dispersion; the narrow optimality window of section~\ref{sec:cinematique} is in fact \emph{blurred}, since $t_b$ and the amplitude do not repeat exactly; and the recoil moment is not the only source --- Vaughn identifies \emph{three} (recoil on the lug, bolt thrust on unevenly engaged lugs, receiver asymmetry) where \eqref{eq:moment_recul} retains one, and removing the recoil component alone \emph{does not} null the moment but exposes an opposite one. These figures are for a centerfire hunting rifle: their magnitude does not carry over to the match .22~LR, but the mechanism does.
 
-	\paragraph{Summary of epistemic status.} The material gathered in this document is of unequal nature and benefits from being distinguished: \emph{measured} --- the principle of positive compensation and the 6.0 MOA/ms criterion (Kolbe, two concordant independent methods); \emph{computed but unvalidated} --- Harral's study, from which the warning of point~9 derives, and the role of modes~3 and~4 in the tuning, which depends on an unmeasured damping (point~5); \emph{failed} --- the recreation above, for want of whole-body rotation; \emph{outside the model} --- horizontal vibration (point~7), rimfire excitation beyond the recoil moment alone (point~6), the shot-to-shot variability of that excitation, measured at $\pm 30\,\%$ (point~12), and the shear deformation of the beam, which Euler--Bernoulli theory neglects (section~\ref{sec:math}).
+	\paragraph{Summary of epistemic status.} The material gathered in this document is of unequal nature and benefits from being distinguished: \emph{measured} --- the principle of positive compensation and the 6.0 MOA/ms criterion (Kolbe, two concordant independent methods); \emph{computed but unvalidated} --- Harral's study, from which the warning of point~9 derives, and the role of modes~3 and~4 in the tuning, which depends on an unmeasured damping (point~5); \emph{failed} --- the recreation above, for want of whole-body rotation; \emph{outside the model} --- horizontal vibration (point~7), rimfire excitation beyond the recoil moment alone (point~6), and the shot-to-shot variability of that excitation, measured at $\pm 30\,\%$ (point~12). The shear deformation of the beam, which Euler--Bernoulli theory neglected, has been included since 10 December 2026 (section~\ref{sec:math}).
 
 	\section{The pre-charged pneumatic (PCP) case}
 	\label{sec:pcp}
@@ -772,7 +838,7 @@
 
 	\paragraph{Results.} This structure is implemented in \texttt{pcp\_tuner.jl}. It exploits a property that makes the computation possible despite the unknown excitation: the system being linear, the \emph{location} of the sweet spots ($\dot\theta = 0$) depends only on the unit response --- mode shapes and exit time --- not on the excitation amplitude. One can therefore predict \emph{at which setting} the muzzle becomes stationary without measuring the hammer strike; only the \emph{depth} of the gain remains out of reach.
 
-	The computation corrects a common assumption: one readily pictures a ``comb'' of closely spaced sweet spots. The whip does oscillate rapidly in time ($\sim 250$--700~Hz), but its frequency shifts by only $\sim 20\,\%$ when the tuner is loaded with 100~g, so the phase at $t_b$ sweeps only a fraction of a cycle. On a representative .22 airgun barrel, $\dot\theta(t_b)$ crosses zero only once within the realistic range. As in .22~LR (section~\ref{sec:position}), the effective adjustment is \emph{position}: at fixed mass, $\dot\theta(t_b)$ crosses zero at a definite overhang --- near 63~mm for 70~g, with a broad optimum ($\sim 18$~mm). The mass shifts this sweet spot along the travel following a regular tuning curve (89~mm at 40~g, 63~mm at 70~g, 44~mm at 100~g): the heavier the weight, the closer the sweet spot to the muzzle.
+	The computation corrects a common assumption: one readily pictures a ``comb'' of closely spaced sweet spots. The whip does oscillate rapidly in time ($\sim 250$--700~Hz), but its frequency shifts by only $\sim 20\,\%$ when the tuner is loaded with 100~g, so the phase at $t_b$ sweeps only a fraction of a cycle. On a representative .22 airgun barrel, $\dot\theta(t_b)$ crosses zero only once within the realistic range. As in .22~LR (section~\ref{sec:position}), the effective adjustment is \emph{position}: at fixed mass, $\dot\theta(t_b)$ crosses zero at a definite overhang --- near 54~mm for 70~g, with a broad optimum ($\sim 14$~mm). The mass shifts this sweet spot along the travel following a regular tuning curve (81~mm at 40~g, 54~mm at 70~g, 30~mm at 100~g): the heavier the weight, the closer the sweet spot to the muzzle.
 
 	\begin{figure}[!htb]
 		\centering
@@ -795,6 +861,18 @@
 
 		\bibitem{Bathe}
 		K.-J. Bathe, \textit{Finite Element Procedures}, 2nd ed., Prentice Hall, 2014.
+
+		\bibitem{Timoshenko}
+		S. P. Timoshenko, \textit{On the Correction for Shear of the Differential Equation for Transverse Vibrations of Prismatic Bars}, Philosophical Magazine, Series~6, 41(245), pp.~744--746, 1921.
+
+		\bibitem{Cowper}
+		G. R. Cowper, \textit{The Shear Coefficient in Timoshenko's Beam Theory}, Journal of Applied Mechanics, 33(2), pp.~335--340, 1966.
+
+		\bibitem{Przemieniecki}
+		J. S. Przemieniecki, \textit{Theory of Matrix Structural Analysis}, McGraw-Hill, 1968.
+
+		\bibitem{FriedmanKosmatka}
+		Z. Friedman and J. B. Kosmatka, \textit{An Improved Two-Node Timoshenko Beam Finite Element}, Computers \& Structures, 47(3), pp.~473--481, 1993.
 
 		\bibitem{Carlucci}
 		D. Carlucci and S. Jacobson, \textit{Ballistics: Theory and Design of Guns and Ammunition}, 3rd ed., CRC Press, 2018.

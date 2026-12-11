@@ -45,7 +45,7 @@ const I_BODY   = m_rifle_ref * K_GYR_RIFLE^2
 D_CG = -0.15                                   # CG en arriere de la culasse (m)
 
 function build_free(m_tuner, J_tuner; d_overhang=0.0)
-    Ke, Me = element_matrices(L_e, EI, ρA)
+    Ke, Me = barrel_element()
     K = zeros(ndof, ndof); M = zeros(ndof, ndof)
     for e in 1:N_elements
         idx = (2*e-1):(2*e+2)
@@ -83,7 +83,7 @@ function shoot_free(m_tuner; d_overhang=0.0, h=h_cg_ref, Δt=5e-6, t_end=30e-3,
         if 0 < xp < L
             e = clamp(Int(floor(xp/L_e))+1, 1, N_elements)
             ξ = (xp - (e-1)*L_e)/L_e
-            Ns = (1-3ξ^2+2ξ^3, L_e*(ξ-2ξ^2+ξ^3), 3ξ^2-2ξ^3, L_e*(-ξ^2+ξ^3))
+            Ns = shape_w(ξ, L_e, barrel_phi())
             for (k,ig) in enumerate((2*e-1, 2*e, 2*e+1, 2*e+2))
                 f[ig] += -m_p*g_accel*Ns[k]
             end

@@ -1,10 +1,12 @@
 # =============================================================================
 # Simulation des vibrations transversales d'un canon de carabine
-# Éléments finis (Euler-Bernoulli + Hermite cubique) + Newmark-β
+# Éléments finis (poutre de Timoshenko, beam_element.jl) + Newmark-β
 # Application : analyse de la compensation positive et accord par tuner
 #
 # Conventions :
-#   - 2 d.d.l. par nœud : déflexion transverse y et rotation θ = ∂y/∂x
+#   - 2 d.d.l. par nœud : déflexion transverse y et rotation de section θ
+#     (sous Euler-Bernoulli, θ = ∂y/∂x ; sous Timoshenko, les deux diffèrent
+#     de l'angle de cisaillement, cf. beam_element.jl)
 #   - Encastrement à la culasse (nœud 1), bouche libre (nœud N+1)
 #   - Une masse ponctuelle (tuner) est ajoutée à la bouche
 #   - Excitation : (a) moment à la culasse via pression de chambre × bras de
@@ -23,10 +25,11 @@
 #
 # Le modèle unifié `frame_v2.jl` (structure fusil × balistique couplée × tube
 # élastique) en est le RÉFÉRENT PLUS RICHE : il restaure ce mécanisme et BORNE
-# l'erreur de ce modèle-ci. Il a établi que le « mur » de 3,4-13,8× que la carte
-# encastrée (`sensitivity_map.jl`) chiffrait était en grande partie un artefact
-# de l'encastrement — le manque réel est un quasi-écart de 1,2-2,5× selon
-# l'amortissement (`sensitivity_coupled.jl`). `frame_v2` ne REMPLACE PAS ce
+# l'erreur de ce modèle-ci. Il a établi que le « mur » de 3,4-14,3× que la carte
+# encastrée (`sensitivity_map.jl`) chiffre est en grande partie un artefact
+# de l'encastrement — le manque réel est un quasi-écart de 1,4-2,6× selon
+# l'amortissement (`sensitivity_coupled.jl`) ; 3,4-13,8× et 1,2-2,5× sous la
+# poutre d'Euler-Bernoulli, jusqu'au 2026-12-10. `frame_v2` ne REMPLACE PAS ce
 # fichier : ses chiffres dépendent d'une géométrie d'arme inconnue et ne sont
 # robustes qu'en balayage, non à géométrie figée — il valide et borne, il ne
 # fournit pas une référence chiffrée unique. Voir roadmap.md, § Étape 2.
@@ -49,6 +52,8 @@ catch
     true
 end
 
+include(joinpath(@__DIR__, "beam_element.jl"))
+
 # -----------------------------------------------------------------------------
 # 1. PARAMÈTRES PHYSIQUES (SI)
 # -----------------------------------------------------------------------------
@@ -62,9 +67,11 @@ end
 #            L=0,660          L=0,711
 #   τ_v      7,62 µs/(m/s)    8,18
 #   cible    6,88 MOA/ms      6,41      (la cible BAISSE avec la longueur)
-#   θ̇ max    6,39             6,98–7,06 (et l'amplitude MONTE)
-#   verdict  manque 0,49      CIBLE DÉPASSÉE de 0,6
-# (colonne 0,660 recalculée le 2026-10-13, lecture interpolée à t_b ; elle portait 6,38 et 0,51)
+#   θ̇ max    6,52             6,94–7,13 (et l'amplitude MONTE)
+#   verdict  manque 0,36      CIBLE DÉPASSÉE de 0,5 à 0,7
+# (poutre de Timoshenko, recalculé le 2026-12-10. Sous Euler-Bernoulli : 6,39 et
+# 6,98–7,06, manque 0,49, cible dépassée de 0,6 ; la colonne 0,660 portait 6,38 et
+# 0,51 avant la lecture interpolée à t_b du 2026-10-13.)
 # Autrement dit : à la longueur que ses propres sources décrivent, le modèle
 # ATTEINT la compensation positive, qu'il n'atteint pas à 26". Le « le modèle
 # n'y arrive à aucun réglage » publié le 2026-07-20 est donc conditionnel à un
@@ -73,7 +80,8 @@ end
 # POURQUOI CE N'EST PAS ENCORE FAIT. (a) h_offset = 62,5 mm a lui-même été calé
 # à L = 0,66 ; l'argument n'est pas circulaire (la cible bouge indépendamment du
 # calage) mais il n'est pas propre non plus. (b) Les cotes d'optimum se déplacent
-# beaucoup — 115→75 mm à 100 g, 65→20 mm à 200 g — donc TOUTES les valeurs
+# beaucoup — 100→65 mm à 100 g, 50→5 mm à 200 g (Euler-Bernoulli : 115→75 et
+# 65→20 mm) — donc TOUTES les valeurs
 # publiées (wiki, PDF, portage JS, figures) changeraient.
 #
 # (c) LEVÉE le 2026-07-20. J'avais objecté qu'à 711 mm le modèle rend t_b = 2,75 ms
@@ -202,11 +210,12 @@ const RAD_TO_MOA = 180 / π * 60
 # n'appartenait pas au modèle qui le cherchait.
 #
 # CE QUE ÇA COÛTE, ET IL FAUT LE DIRE. La cible auto-cohérente vaut ~6,9 MOA/ms
-# quand θ̇ CULMINE à 6,39 : elle n'est atteignable à aucun réglage. Ce n'est pas
-# un échec du correctif, c'est ce que le modèle disait déjà sans qu'on l'écoute —
-# l'incohérence masquait le fait que la compensation n'est pas atteinte à ce
-# h_offset. Le critère « au plus proche » retombe alors sur le maximum de θ̇,
-# c'est-à-dire sur le nœud, aux DEUX masses. Voir θdot_reachable ci-dessous.
+# quand θ̇ CULMINE à 6,52 (6,39 sous Euler-Bernoulli) : elle n'est atteignable
+# à aucun réglage. Ce n'est pas un échec du correctif, c'est ce que le modèle
+# disait déjà sans qu'on l'écoute — l'incohérence masquait le fait que la
+# compensation n'est pas atteinte à ce h_offset. Le critère « au plus proche »
+# retombe alors sur le maximum de θ̇, c'est-à-dire sur le nœud, aux DEUX masses.
+# Voir θdot_reachable ci-dessous.
 #
 # τ_v DÉPEND DE LA LONGUEUR DU CANON (7,07 à 610 mm, 8,74 à 762 mm) : la cible
 # aussi. Elle n'est donc plus une constante de cartouche mais une grandeur
@@ -244,7 +253,7 @@ const EI     = E * I_sec
 # ORDRE DE GRANDEUR POUR NOUS. +30 à +60 °C ⇒ chute de fréquence de 0,5 à 1,1 %,
 # à comparer aux 20 à 30 % dont la course d'un tuner abaisse les modes 3 et 4,
 # qui portent l'accord (modal_decomposition.jl). Sur le balayage à 100 g,
-# l'optimum se rapproche de la bouche de 4 mm à +30 °C et de 8,5 mm à +60 °C,
+# l'optimum se rapproche de la bouche de 4 mm à +30 °C et de 8 mm à +60 °C,
 # pour une plage utile d'une quarantaine de millimètres (étape [D bis]). L'effet
 # est donc réel mais modeste en tir de match — et déterminant en tir soutenu. Il pourrait
 # expliquer la dérive d'un accord sur une longue série et la singularité du coup
@@ -267,16 +276,17 @@ const EI     = E * I_sec
 #
 # ⚠️ LES RÉSULTATS DE CE MODÈLE EN DÉPENDENT CRITIQUEMENT, et c'est à dire :
 #
-#   ζ = 1 %  → θ̇ plafonne à +6,39, à 0,5 MOA/ms de la cible de compensation (6,88)
-#   ζ = 2 %  → θ̇ plafonne à +3,94, à peine plus de la moitié de la cible
+#   ζ = 1 %  → θ̇ plafonne à +6,51, à 0,4 MOA/ms de la cible de compensation (6,88)
+#   ζ = 2 %  → θ̇ plafonne à +3,81, à peine plus de la moitié de la cible
 #   ζ = 5 %  → θ̇ plafonne à +2,26 et le canon nu passe POSITIF : la structure
 #              de signe mesurée par Kolbe s'inverse
 #
-# (Valeurs recalculées le 2026-12-10, tuner de 200 g ; « ζ = 1 % » affichait
-# +5,98 et « cible accessible », d'un état antérieur du modèle.) ζ s'entend ici
+# (Valeurs recalculées le 2026-12-10, tuner de 200 g, poutre de Timoshenko ; sous
+# Euler-Bernoulli, +6,39, +3,94 et +2,26 ; « ζ = 1 % » affichait auparavant +5,98
+# et « cible accessible », d'un état antérieur du modèle.) ζ s'entend ici
 # sur les modes 1 et 2 ; l'amortissement de Rayleigh le fait croître avec la
 # fréquence. À 1 %, les modes 3 et 4, qui portent l'accord, sont amortis à 2,3
-# et 4,4 %, les modes 5 à 7 à 7-16 % (modal_decomposition.jl, qui chiffre aussi
+# et 4,3 %, les modes 5 à 7 à 7-15 % (modal_decomposition.jl, qui chiffre aussi
 # l'effet d'un ζ imposé mode par mode).
 #
 # Autrement dit, tout ce que ce modèle produit d'exploitable vit sur le BAS de
@@ -297,22 +307,30 @@ const MOA_per_rad = 1 / (π / (180 * 60))
 moa_per_ms(rad_per_s) = rad_per_s * MOA_per_rad * 1e-3
 
 # -----------------------------------------------------------------------------
-# 3. MATRICES ÉLÉMENTAIRES (poutre de Bernoulli, Hermite cubique)
+# 3. MATRICES ÉLÉMENTAIRES (poutre de Timoshenko depuis le 2026-12-10)
 # -----------------------------------------------------------------------------
-function element_matrices(L_e, EI, ρA)
-    Ke = (EI / L_e^3) * [
-        12.0     6*L_e       -12.0    6*L_e   ;
-        6*L_e    4*L_e^2     -6*L_e   2*L_e^2 ;
-       -12.0    -6*L_e        12.0   -6*L_e   ;
-        6*L_e    2*L_e^2     -6*L_e   4*L_e^2
-    ]
-    Me = (ρA * L_e / 420.0) * [
-        156.0    22*L_e       54.0   -13*L_e   ;
-        22*L_e   4*L_e^2      13*L_e  -3*L_e^2 ;
-        54.0     13*L_e      156.0   -22*L_e   ;
-       -13*L_e  -3*L_e^2     -22*L_e   4*L_e^2
-    ]
-    return Ke, Me
+# Élément de beam_element.jl : cisaillement et inertie de rotation de la section
+# compris. Jusqu'au 2026-12-10, ce modèle utilisait la poutre d'Euler-Bernoulli
+# (Hermite cubique) ; elle plaçait l'optimum une quinzaine de millimètres plus loin
+# de la bouche, le nœud une dizaine (timoshenko_check.jl refait la comparaison).
+# BEAM_THEORY[] = :euler_bernoulli rétablit l'ancienne poutre, pour comparer.
+const BEAM_THEORY  = Ref(:timoshenko)
+const NU_STEEL     = 0.3
+const KAPPA_BARREL = kappa_cowper(D_in / D_out; ν = NU_STEEL)   # 0,783
+
+timoshenko() = BEAM_THEORY[] === :timoshenko
+
+# φ = 12 EI / (κGA Le²) du canon (1,39 à 20 éléments). Il ne dépend pas de ΔT :
+# G = E / (2(1 + ν)) suit E.
+barrel_phi(Le = L_e) = timoshenko() ?
+    shear_phi(Le, E * I_sec, KAPPA_BARREL * E / (2 * (1 + NU_STEEL)) * A_sec) : 0.0
+
+function barrel_element(ΔT = 0.0; Le = L_e)
+    E_T = young_at(ΔT)
+    timoshenko() || return beam_element(Le, E_T * I_sec, ρA)
+    return beam_element(Le, E_T * I_sec, ρA;
+                        κGA = KAPPA_BARREL * E_T / (2 * (1 + NU_STEEL)) * A_sec,
+                        ρI  = ρ_steel * I_sec)
 end
 
 # -----------------------------------------------------------------------------
@@ -329,17 +347,18 @@ end
 # l'encastrement rigide, comportement par défaut et inchangé.
 #
 # MOTIF. O'Neil (2022) mesure sur Tikka T3X un rapport f₂/f₁ = 8,16, quand tous
-# les modèles — le nôtre, son ANSYS, son analytique — donnent 6,27, valeur
-# théorique de la poutre encastrée-libre. Un canon réel, vissé dans une boîte
-# posée dans une crosse, n'est pas parfaitement encastré. Un ressort de torsion
-# de 1,09e4 N·m/rad à la culasse reproduit le rapport mesuré.
+# les modèles — son ANSYS, son analytique et le nôtre — donnent 6,2 à 6,3 (6,27,
+# valeur théorique de la poutre d'Euler-Bernoulli encastrée-libre ; 6,23 pour la
+# nôtre, en Timoshenko). Un canon réel, vissé dans une boîte posée dans une
+# crosse, n'est pas parfaitement encastré. Un ressort de torsion de 1,08e4 N·m/rad
+# à la culasse reproduit le rapport mesuré (1,09e4 sous Euler-Bernoulli).
 #
 # POURQUOI CE N'EST PAS LE DÉFAUT. Les fréquences donnant 8,16 viennent d'un
 # essai que l'auteur juge lui-même insuffisamment résolu, et le pic à 263,7 Hz
 # pourrait appartenir à la crosse plutôt qu'au canon. On offre la capacité, on
 # ne la présume pas.
 function build_system(m_tuner, J_tuner; d_overhang = 0.0, ΔT = 0.0, K_root = Inf)
-    Ke, Me = element_matrices(L_e, EI_at(ΔT), ρA)
+    Ke, Me = barrel_element(ΔT)
     K = zeros(ndof, ndof)
     M = zeros(ndof, ndof)
     for e in 1:N_elements
@@ -609,10 +628,7 @@ function consistent_point_load(F, x, ndof_a)
     end
     e = clamp(Int(floor(x / L_e)) + 1, 1, N_elements)
     ξ̄ = (x - (e - 1) * L_e) / L_e
-    Ns = (1 - 3ξ̄^2 + 2ξ̄^3,
-          L_e * (ξ̄ - 2ξ̄^2 + ξ̄^3),
-          3ξ̄^2 - 2ξ̄^3,
-          L_e * (-ξ̄^2 + ξ̄^3))
+    Ns = shape_w(ξ̄, L_e, barrel_phi())
     Fa = zeros(ndof_a)
     for (k, idx_g) in enumerate((2*e - 1, 2*e, 2*e + 1, 2*e + 2))
         idx_a = idx_g - 2
@@ -623,19 +639,17 @@ function consistent_point_load(F, x, ndof_a)
     return Fa
 end
 
-# Moment ponctuel Mo appliqué à l'abscisse x, réparti sur les nœuds par les
-# DÉRIVÉES des fonctions de forme d'Hermite (charge consistante d'un couple) : à
-# x sur un nœud, il tombe entier sur le d.d.l. de rotation de ce nœud.
+# Moment ponctuel Mo appliqué à la section en x. Il travaille sur la rotation de
+# section, d'où les fonctions de forme de ψ (sous Euler-Bernoulli, les DÉRIVÉES
+# de celles d'Hermite) : à x sur un nœud, il tombe entier sur le d.d.l. de
+# rotation de ce nœud.
 function consistent_point_moment(Mo, x, ndof_a)
     if x <= 0 || x >= L
         return zeros(ndof_a)
     end
     e = clamp(Int(floor(x / L_e)) + 1, 1, N_elements)
     ξ̄ = (x - (e - 1) * L_e) / L_e
-    dNs = ((-6ξ̄ + 6ξ̄^2) / L_e,
-           1 - 4ξ̄ + 3ξ̄^2,
-           (6ξ̄ - 6ξ̄^2) / L_e,
-           -2ξ̄ + 3ξ̄^2)
+    dNs = shape_ψ(ξ̄, L_e, barrel_phi())
     Fa = zeros(ndof_a)
     for (k, idx_g) in enumerate((2*e - 1, 2*e, 2*e + 1, 2*e + 2))
         idx_a = idx_g - 2
@@ -1179,7 +1193,8 @@ if abspath(PROGRAM_FILE) == @__FILE__
     # Plage étendue à 200 mm le 2026-07-19. Avec k dérivé de la masse, l'optimum
     # à 100 g tombait alors à 100 mm, soit exactement le dernier point de l'ancienne
     # plage (0-100 mm) : un optimum au bord n'en est pas un. (Il a valu 135 mm après
-    # la refonte en balistique intérieure couplée, et vaut 115 mm aujourd'hui ; le
+    # la refonte en balistique intérieure couplée, 115 mm ensuite, et vaut 100 mm
+    # depuis le passage à la poutre de Timoshenko, le 2026-12-10 ; le
     # raisonnement d'élargissement ci-dessous porte sur l'état d'alors, mais sa
     # conclusion vaut a fortiori.)
     # Un premier élargissement à
@@ -1213,12 +1228,15 @@ if abspath(PROGRAM_FILE) == @__FILE__
     # cible, rapporté à ce que l'accord peut fournir ». C'est exactement le
     # travail demandé au tuner.
     #
-    # CE QUE LE RÉSULTAT LOCALISE. Le modèle donne R ≈ −1,5 % : son canon non
-    # accordé est déjà quasiment sur la cible, le tuner n'a presque rien à
-    # rattraper. Kolbe mesure R = −157 % : son canon part très en dessous et
+    # CE QUE LE RÉSULTAT LOCALISE. Le modèle donne R ≈ −62 % en position (−70 %
+    # en masse ; −33 % sous la poutre d'Euler-Bernoulli, et ce commentaire disait
+    # −1,5 % d'un état plus ancien) : son canon non accordé part sous la cible,
+    # mais le tuner n'a à rattraper qu'un peu plus de la moitié de ce qu'il sait
+    # fournir. Kolbe mesure R = −157 % : son canon part très en dessous et
     # l'accord doit remonter plus que toute sa course. L'écart n'est donc PAS
-    # dans le mécanisme d'accord — la plage 0 → +6,2 MOA/ms que le modèle
-    # produit est du bon ordre — mais dans l'ÉTAT NON ACCORDÉ, c'est-à-dire
+    # dans le mécanisme d'accord — le débattement de 14 MOA/ms que le modèle
+    # produit à 100 g (−7,4 à +6,5) est du bon ordre, Kolbe en mesure 15,4 —
+    # mais dans l'ÉTAT NON ACCORDÉ, c'est-à-dire
     # dans l'excitation de base. C'est la signature attendue de la rotation
     # d'ensemble absente : elle tire fortement la bouche vers le bas sur un
     # canon nu, sans changer grand-chose à ce qu'un tuner peut ensuite ajouter.
@@ -1250,8 +1268,9 @@ if abspath(PROGRAM_FILE) == @__FILE__
     println("Le canon s'échauffe en série ; E baisse, la fréquence propre avec lui.")
     # Le réglage de référence doit être l'OPTIMUM COURANT, non une cote figée :
     # coder 110 mm en dur laissait un écart de 0,45 mm dès ΔT = 0 après la
-    # révision de l'amortissement, qui avait déplacé l'optimum à 135 mm (il est
-    # à 115 mm depuis la lecture de θ̇ à t_b exact).
+    # révision de l'amortissement, qui avait déplacé l'optimum à 135 mm (il a été
+    # à 115 mm après la lecture de θ̇ à t_b exact, et il est à 100 mm sous la
+    # poutre de Timoshenko).
     d_ref = result_pos_low[argmin([abs(r.θdot_MOAms - θdot_optimum_MOAms)
                                    for r in result_pos_low])].d_overhang
     @printf("Effet à RÉGLAGE FIXÉ (tuner %d g à %.0f mm, l'optimum courant), cible %.2f :\n",
@@ -1273,7 +1292,8 @@ if abspath(PROGRAM_FILE) == @__FILE__
     # 2026-12-10. Le texte imprimé ici était jusqu'alors écrit en dur, d'après un
     # état antérieur du modèle (« 60 °C ≈ 2,7 mm de tuner », « point neutre à
     # ~5 mm, trois fois plus coûteux ») ; recalculé, l'optimum se déplace de
-    # 8,5 mm pour 60 °C et le point neutre est à 14 mm de l'optimum.
+    # 8 mm pour 60 °C et le point neutre est à 8 mm de l'optimum (8,5 et 14 mm
+    # sous la poutre d'Euler-Bernoulli).
     let ds_th = [r.d_overhang for r in result_pos_low],
         temps = (0.0, 30.0, 60.0),
         θc = Dict(0.0 => [r.θdot_MOAms for r in result_pos_low])

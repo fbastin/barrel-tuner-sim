@@ -3,7 +3,7 @@
 # sur le modèle COUPLÉ (crosse + appuis unilatéraux + balistique intérieure).
 #
 # `sensitivity_map.jl` a établi, sur `simulation.jl` (canon ENCASTRÉ, tuner en
-# masse ponctuelle), qu'atteindre la compensation exigerait de 3,4 à 13,8 fois le
+# masse ponctuelle), qu'atteindre la compensation exigerait de 3,4 à 14,3 fois le
 # bras de levier physique — un « mur » structurel. Objection légitime : ce modèle
 # OMET la rotation de corps rigide de l'arme sous le recul, c'est-à-dire le
 # mécanisme même que Kolbe désigne comme la source de la vibration. Le mur
@@ -33,50 +33,54 @@
 #     à budget de masse égal, et on mesure de combien le tube resserre la frontière.
 #
 # -----------------------------------------------------------------------------
-# RÉSULTAT (exécution du 2026-07-21 ; valeurs non recopiées en dur pour éviter
-# qu'elles ne divergent du code — voir la sortie). Cible dérivée locale 7,24 MOA/ms,
-# h_bore physique 25,4 mm. Facteur requis = cible / θ̇max, MEILLEURE géométrie :
+# RÉSULTAT (exécution du 2026-07-21, refaite le 2026-12-10 sous la poutre de
+# Timoshenko, canon et tube ; le code imprime les valeurs, ce tableau n'en est
+# qu'une copie datée). Cible dérivée locale 7,24 MOA/ms, h_bore physique 25,4 mm.
+# Facteur requis = cible / θ̇max, MEILLEURE géométrie :
 #
-#     ζ        tuner RIGIDE      tuner TUBE ÉLASTIQUE
-#     0,003     0,8× (atteinte)   1,2×
-#     0,005     0,9× (atteinte)   1,4×
-#     0,010     1,2×              1,8×
-#     0,020     1,7×              2,2×
-#     0,030     2,1×              2,5×
+#     ζ        tuner RIGIDE       tuner TUBE ÉLASTIQUE   (Euler-Bernoulli)
+#     0,003     0,86× (atteinte)   1,42×                  0,8× (atteinte)  1,2×
+#     0,005     1,01×              1,62×                  0,9× (atteinte)  1,4×
+#     0,010     1,25×              1,87×                  1,2×             1,8×
+#     0,020     1,70×              2,26×                  1,7×             2,2×
+#     0,030     2,07×              2,59×                  2,1×             2,5×
 #
 # LECTURE — en trois temps, parce que la réponse change à chaque raffinement.
 #
-# (1) Le « mur » 3,4-13,8× de la carte ENCASTRÉE était en grande partie un ARTEFACT
+# (1) Le « mur » 3,4-14,3× de la carte ENCASTRÉE était en grande partie un ARTEFACT
 # de l'amputation. Restaurer la rotation de corps rigide fait tomber le facteur
 # requis à O(1) : le modèle encastré exigeait un bras EFFECTIF de 62,5 mm (6× le
 # physique, sans réalité géométrique) et tombait ENCORE court ; le couplé opère
 # avec un bras RÉEL de 25,4 mm. Ce n'était pas une paroi structurelle.
 #
 # (2) Avec un tuner RIGIDE, la meilleure géométrie ATTEINT même la cible à bras
-# physique pour ζ ≲ 0,007. Mais c'est l'idéalisation qui l'y aide : une masse
+# physique pour ζ ≲ 0,005 (≲ 0,007 sous Euler-Bernoulli). Mais c'est
+# l'idéalisation qui l'y aide : une masse
 # ponctuelle déportée transmet à la bouche un moment qu'un tube fléchissant ne
 # transmet pas.
 #
 # (3) Avec le tuner en TUBE ÉLASTIQUE (réaliste : alu maillé en poutre, curseur
 # coulissant, MÊME masse totale), la fenêtre se REFERME : la cible n'est atteinte
-# à AUCUN ζ. La de-autorité est modeste sur le meilleur cas (×1,2-1,5, la liberté
+# à AUCUN ζ. La de-autorité est modeste sur le meilleur cas (×1,25-1,65, la liberté
 # de géométrie récupérant l'essentiel du ×3 vu à géométrie figée), mais suffit à
-# faire basculer : le manque passe de 1,2× (ζ=0,003, au mieux) à 2,5× (ζ=0,03).
+# faire basculer : le manque passe de 1,4× (ζ=0,003, au mieux) à 2,6× (ζ=0,03) ;
+# 1,2× et 2,5× sous Euler-Bernoulli. Le tube lui-même en Timoshenko n'y compte que
+# pour 0,01 à 0,05× : l'essentiel vient du canon.
 #
 # SYNTHÈSE. Ni « mur structurel », ni « compensation atteinte » : le modèle est
 # ROBUSTEMENT, MODESTEMENT court. La conclusion publiée « atteint à aucun réglage
 # physique » (pas ainsi) SURVIT au modèle le plus riche — mais sa QUANTIFICATION
-# change : ce n'est pas un facteur 3,4-13,8× (spécifique à l'encastrement) mais un
-# écart de 1,2 à 2,5× selon l'amortissement, assez petit pour tenir dans
+# change : ce n'est pas un facteur 3,4-14,3× (spécifique à l'encastrement) mais un
+# écart de 1,4 à 2,6× selon l'amortissement, assez petit pour tenir dans
 # l'incertitude de modèle. La priorité « mesurer ζ » en ressort NUANCÉE : même au ζ
-# le plus favorable le tube reste court de 1,2× — ζ ne suffit donc pas seul à
+# le plus favorable le tube reste court de 1,4× — ζ ne suffit donc pas seul à
 # ouvrir la compensation ; il faudrait que d'autres facteurs (modes supérieurs mal
 # maillés, appui de crosse) jouent AUSSI dans le bon sens.
 #
 # Réserve : le pire cas de géométrie donne toujours θ̇(t_b) < 0 (mauvais signe,
 # cible inatteignable par principe, pas par échelle) — la géométrie d'arme reste
 # donc déterminante. Et rifle_coupled reproduit l'ORDRE de Kolbe, jamais son couple
-# exact −9,4/+6,0 : incertitude de modèle réelle, du même ordre que l'écart de 1,2×.
+# exact −9,4/+6,0 : incertitude de modèle réelle, du même ordre que l'écart de 1,4×.
 #
 # Usage :   julia sensitivity_coupled.jl    (~70-80 min : 2 modes × géométrie)
 # =============================================================================
@@ -216,7 +220,7 @@ function main()
     end
     println()
     println("-"^80)
-    println("Rappel carte ENCASTRÉE (sensitivity_map.jl) : 3,4 à 13,8× — mur uniforme.")
+    println("Rappel carte ENCASTRÉE (sensitivity_map.jl) : 3,4 à 14,3× — mur uniforme.")
     println("-"^80)
 end
 

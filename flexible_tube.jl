@@ -10,15 +10,17 @@
 # L'accord se joue en réalité sur les modes 3 et 4 du canon, vers 0,5 à 1,3 kHz
 # selon le montage (modal_decomposition.jl). Jusqu'au 2026-12-10, ce commentaire
 # disait 2-3 kHz, d'après une décomposition du 2026-07-19 qu'aucun script ne
-# reproduisait. Or l'ensemble tube + masse coulissante résonne, en porte-à-faux
-# depuis la bouche :
+# reproduisait. Or l'ensemble tube acier + masse en bout résonne, en porte-à-faux
+# depuis la bouche (main() l'imprime ; tube en poutre de Timoshenko, entre
+# parenthèses en Euler-Bernoulli, que cet en-tête citait jusqu'au 2026-12-10 :
+# la paroi mince et le tube court font beaucoup peser le cisaillement) :
 #
-#     50 mm / 100 g  →  5514 Hz   (bien au-dessus de la bande : rigide, hypothèse OK)
-#    100 mm / 100 g  →  1838 Hz   (au-dessus des modes 3 et 4, mais trop près : limite)
-#    150 mm / 200 g  →   728 Hz   (entre les modes 3 et 4 : hypothèse fausse)
+#     50 mm / 100 g  →  3737 Hz (5519)  au-dessus de la bande : rigide, hypothèse OK
+#    100 mm / 100 g  →  1604 Hz (1840)  au-dessus des modes 3 et 4, mais trop près : limite
+#    150 mm / 200 g  →   683 Hz  (729)  entre les modes 3 et 4 : hypothèse fausse
 #
-# Aux porte-à-faux que le modèle utilise (65-120 mm), l'hypothèse de corps
-# rigide est donc fragile, voire violée. Ce script remplace la masse ponctuelle par un TUBE
+# Aux porte-à-faux que le modèle utilise (50-100 mm ; 65-115 mm sous la poutre
+# d'Euler-Bernoulli), l'hypothèse de corps rigide est donc fragile, voire violée. Ce script remplace la masse ponctuelle par un TUBE
 # ÉLASTIQUE maillé en poutre, avec la masse coulissante placée le long de ce
 # tube, et mesure l'écart.
 #
@@ -43,10 +45,17 @@ const N_TUBE    = 8          # éléments de tube
 # régler la position. Les tubes Starik/Centra sont en ALUMINIUM (0,411 kg/m) :
 # 200 mm de tube n'y pèsent que 82 g, laissant 118 g de curseur — un tuner
 # réellement réglable.
-const TUBE_MATERIALS = (acier = (ρ = ρ_steel, E = 200e9),
-                        alu   = (ρ = 2700.0,  E = 70e9))
-tube_props(mat) = (E = TUBE_MATERIALS[mat].E * TUBE_I,
-                   ρA = TUBE_MATERIALS[mat].ρ * TUBE_A)
+const TUBE_MATERIALS = (acier = (ρ = ρ_steel, E = 200e9, ν = NU_STEEL),
+                        alu   = (ρ = 2700.0,  E = 70e9,  ν = 0.33))
+# Le tube est une poutre de section connue : il suit la théorie du canon
+# (Timoshenko depuis le 2026-12-10, cf. beam_element.jl). Sa paroi mince le rend
+# plus sensible au cisaillement que le canon (κ = 0,53 contre 0,78).
+function tube_props(mat)
+    p = TUBE_MATERIALS[mat]
+    s = section_props(p.E, p.ρ, TUBE_OD, 2 * TUBE_RI; ν = p.ν)
+    return (E = s.EI, ρA = s.ρA, κGA = timoshenko() ? s.κGA : Inf,
+            ρI = timoshenko() ? s.ρI : 0.0)
+end
 const TUBE_EI   = tube_props(:acier).E
 const TUBE_RHOA = tube_props(:acier).ρA
 
@@ -56,7 +65,7 @@ function build_flex(m_slider, L_tube, d_slider; mat = :acier)
     n_nodes = N_nodes + N_TUBE
     nd = 2 * n_nodes
     K = zeros(nd, nd); M = zeros(nd, nd)
-    Kb, Mb = element_matrices(L_e, EI, ρA)
+    Kb, Mb = barrel_element()
     for e in 1:N_elements
         idx = (2*e-1):(2*e+2)
         @views K[idx, idx] .+= Kb
@@ -64,7 +73,7 @@ function build_flex(m_slider, L_tube, d_slider; mat = :acier)
     end
     Lt_e = L_tube / N_TUBE
     tp = tube_props(mat)
-    Kt, Mt = element_matrices(Lt_e, tp.E, tp.ρA)
+    Kt, Mt = beam_element(Lt_e, tp.E, tp.ρA; κGA = tp.κGA, ρI = tp.ρI)
     for k in 1:N_TUBE
         n1 = N_nodes + k - 1
         idx = (2*n1-1):(2*n1+2)
@@ -98,7 +107,7 @@ function shoot_flex(m_slider; L_tube = 0.12, d_slider = 0.10, h = H_OFFSET_EFF,
         if 0 < xp < L
             e = clamp(Int(floor(xp / L_e)) + 1, 1, N_elements)
             ξ = (xp - (e-1)*L_e) / L_e
-            Ns = (1-3ξ^2+2ξ^3, L_e*(ξ-2ξ^2+ξ^3), 3ξ^2-2ξ^3, L_e*(-ξ^2+ξ^3))
+            Ns = shape_w(ξ, L_e, barrel_phi())
             for (k, ig) in enumerate((2*e-1, 2*e, 2*e+1, 2*e+2))
                 ia = ig - 2
                 1 <= ia <= nd && (f[ia] += -m_p * g_accel * Ns[k])
@@ -116,6 +125,27 @@ function shoot_flex(m_slider; L_tube = 0.12, d_slider = 0.10, h = H_OFFSET_EFF,
     vb = V[dy+1, ib] + w * (V[dy+1, ib+1] - V[dy+1, ib])
     (freqs = freqs, θ = θb, θdot = moa_per_ms(vb),
      pic = maximum(abs.(moa_per_ms.(V[dy+1, :]))))
+end
+
+# Résonance propre de l'ensemble tube + masse, en porte-à-faux depuis une bouche
+# supposée immobile (encastrement), masse ponctuelle au bout du tube : la
+# fréquence que l'en-tête compare à la bande des modes 3 et 4. Le cisaillement y
+# pèse bien plus que dans le canon (paroi mince, κ = 0,53, et tube court).
+function tube_resonance(ℓ, m; mat = :acier, cisaillement = true, n = N_TUBE)
+    p = TUBE_MATERIALS[mat]
+    s = section_props(p.E, p.ρ, TUBE_OD, 2 * TUBE_RI; ν = p.ν)
+    Ke, Me = cisaillement ? beam_element(ℓ / n, s.EI, s.ρA; κGA = s.κGA, ρI = s.ρI) :
+                            beam_element(ℓ / n, s.EI, s.ρA)
+    nd = 2 * (n + 1)
+    K = zeros(nd, nd); M = zeros(nd, nd)
+    for k in 1:n
+        idx = (2k-1):(2k+2)
+        @views K[idx, idx] .+= Ke
+        @views M[idx, idx] .+= Me
+    end
+    M[nd-1, nd-1] += m
+    a = 3:nd
+    return sqrt(minimum(eigvals(Symmetric(K[a, a]), Symmetric(M[a, a])))) / (2π)
 end
 
 function main()
@@ -161,6 +191,13 @@ function main()
     rr = simulate_shot(0.200; d_overhang = 0.10, h_offset = H_OFFSET_EFF, verbose = false)
     println("  rigide, pour comparaison :")
     println("  " * join([@sprintf("%.0f", f) for f in rr.freqs[1:5]], "  ") * " Hz")
+
+    println("\nRésonance du tube acier + masse en bout, bouche immobile :")
+    println("  porte-à-faux / masse |  Timoshenko | Euler-Bernoulli")
+    for (ℓ, m) in ((0.05, 0.100), (0.10, 0.100), (0.15, 0.200))
+        @printf("  %8.0f mm / %3.0f g | %8.0f Hz | %10.0f Hz\n", ℓ*1e3, m*1e3,
+                tube_resonance(ℓ, m), tube_resonance(ℓ, m; cisaillement = false))
+    end
     println("\n" * "-"^76)
 end
 

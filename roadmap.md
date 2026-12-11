@@ -33,7 +33,7 @@ L'optimisation récente du modèle de balistique interne couplée a mis en évid
     *   **Forme retenue de l'argument** : reproduire le basculement mesuré par Kolbe par un simple décalage de fréquence exigerait $\Delta f/f \approx 72\ \%$, quand un tuner de 200 g ne déplace le fondamental que de $10{,}3\ \%$ — un **facteur 7** d'écart.
     *   *Conclusion inchangée, et c'est le résultat le plus robuste du dossier* : **l'accord ne s'effectue pas sur le mode de flexion fondamental**, mais sur des modes supérieurs (modes 5 et 6, à $2271$ et $3394$ Hz), où le projectile sort après $6$ à $8$ cycles. Deux raisons indépendantes convergent : l'accélération de bouche favorise les hautes fréquences en $\omega^2$, et ces modes portent $28\ \%$ du débattement chacun contre $2\ \%$ pour le fondamental.
 2.  **La flexibilité propre du tuner-tube** :
-    *   Dans la bande spectrale utile (2-3 kHz), les tuners à tube long (type Starik de 15-30 cm) ne se comportent plus comme des masses ponctuelles rigides car ils présentent leurs propres résonances élastiques internes (vers 600 Hz). *(Bande et fréquence corrigées le 2026-12-10, voir la note sous l'étape 1 : l'accord est porté par les modes 3 et 4, vers 0,5 à 1,3 kHz, et le tube résonne entre 0,7 et 1,8 kHz.)* Cet effet est désormais **modélisé et quantifié** (poutre élastique dans `frame_v2.jl`/`sensitivity_coupled.jl`), et non plus seulement signalé.
+    *   Dans la bande spectrale utile (2-3 kHz), les tuners à tube long (type Starik de 15-30 cm) ne se comportent plus comme des masses ponctuelles rigides car ils présentent leurs propres résonances élastiques internes (vers 600 Hz). *(Bande et fréquence corrigées le 2026-12-10, voir la note sous l'étape 1 : l'accord est porté par les modes 3 et 4, vers 0,5 à 1,3 kHz, et le tube résonne entre 0,7 et 1,6 kHz, 1,8 kHz sous la poutre d'Euler-Bernoulli.)* Cet effet est désormais **modélisé et quantifié** (poutre élastique dans `frame_v2.jl`/`sensitivity_coupled.jl`), et non plus seulement signalé.
 3.  **Le « mur » d'excitation était en grande partie un artefact de l'encastrement** — *(découverte du 21 juillet 2026)* :
     *   Sur le modèle **encastré** (`sensitivity_map.jl`), atteindre la cible de compensation exigeait un bras de levier de **$3{,}4$ à $13{,}8\times$** la cote physique, sur tout le domaine (longueur × amortissement) : un « mur » apparemment structurel.
     *   Mais ce modèle **supprime la rotation d'ensemble de l'arme sous le recul**, mécanisme que Kolbe désigne comme la source de la vibration. Un modèle qui la **restaure** (`sensitivity_coupled.jl` : crosse, appuis, balistique couplée, tube élastique) fait tomber ce facteur à **$1{,}2$ à $2{,}5\times$** selon l'amortissement — un **quasi-manque**, non un mur.
@@ -76,6 +76,19 @@ Pour lever ces verrous physiques, le simulateur doit évoluer selon les axes sui
 > 2-3 kHz ») est à lire avec cette correction : l'ensemble tube résonne entre
 > 0,7 et 1,8 kHz (`flexible_tube.jl`), dans la bande des modes 3 et 4 ou juste
 > au-dessus.
+
+> **Bascule du 2026-12-10 vers la poutre de Timoshenko.** Le modèle publié et
+> tous les scripts utilisent désormais l'élément de `beam_element.jl`
+> (cisaillement, κ de Cowper 0,783 pour le canon, 0,53 pour le tube mince, et
+> inertie de rotation). Les chiffres de la correction ci-dessus en sortent
+> changés : modes 3 et 4 vus 1,4 et 2,6 fois avant la sortie ; ensemble 89 %
+> du débattement en masse et 98 % en porte-à-faux à 100 g, mais seulement 56 %
+> à 200 g, où le mode 4 porte 92 % et les modes 2 et 5 en apportent 23 et 22 % ;
+> modes 5 à 7 amortis à 7-15 %. Optimum à 100 mm (100 g) et 50 mm (200 g),
+> nœud à 137 et 78,5 mm. Le tube, en Timoshenko lui aussi, résonne à 0,68 et
+> 1,6 kHz aux porte-à-faux de 150 et 100 mm, à 3,7 kHz à 50 mm (0,73, 1,8 et
+> 5,5 kHz en Euler-Bernoulli). Le maillage de 20 éléments reste suffisant :
+> 0,04 MOA/ms et 0,3 mm d'écart avec 80 éléments.
 
 
 ### Étape 2 : Modélisation élastique du tuner-tube — **réalisée et composée dans le cadre unifié**

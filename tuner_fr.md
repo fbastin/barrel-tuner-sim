@@ -202,8 +202,8 @@ Le reste du document développe la théorie et la simulation :
     utilisées.
 
 -   Section [3](#sec:math){reference-type="ref" reference="sec:math"} :
-    modélisation mathématique du canon (poutre d'Euler-Bernoulli,
-    méthode des éléments finis, intégration par Newmark-$\beta$).
+    modélisation mathématique du canon (poutre de Timoshenko, méthode
+    des éléments finis, intégration par Newmark-$\beta$).
 
 -   Section [4](#sec:modale){reference-type="ref"
     reference="sec:modale"} : analyse des fréquences propres et
@@ -228,7 +228,6 @@ contraire, les angles sont en radians ; les conversions usuelles sont
 $1\ \text{MOA} = \pi/(180 \times 60)\ \text{rad} \approx 2{,}909 \times 10^{-4}\ \text{rad}$
 et $1\ \text{mrad} \approx 3{,}438\ \text{MOA}.$
 
-::: center
   Symbole                                           Signification                                                                  Unité
   ------------------------------------------------- ------------------------------------------------------------------------------ ----------------
   *Géométrie et matériau du canon*                                                                                                 
@@ -237,12 +236,17 @@ et $1\ \text{mrad} \approx 3{,}438\ \text{MOA}.$
   $A$                                               Aire de section transverse $\tfrac{\pi}{4}(D_\text{ext}^2 - D_\text{int}^2)$   m$^2$
   $I$                                               Moment quadratique $\tfrac{\pi}{64}(D_\text{ext}^4 - D_\text{int}^4)$          m$^4$
   $E$                                               Module d'Young (acier $\approx 200$ GPa)                                       Pa
+  $\nu$                                             Coefficient de Poisson (acier $\approx 0{,}3$)                                 ---
+  $G$                                               Module de cisaillement $E/(2(1+\nu))$ (acier $\approx 77$ GPa)                 Pa
+  $\kappa$                                          Coefficient de cisaillement de la section (canon : $0{,}783$)                  ---
   $\rho$                                            Masse volumique (acier $\approx 7850$ kg/m$^3$)                                kg/m$^3$
   $EI$                                              Rigidité en flexion                                                            N$\cdot$m$^2$
+  $\kappa G A$                                      Rigidité en cisaillement                                                       N
   $\rho A$                                          Masse linéique                                                                 kg/m
+  $\rho I$                                          Inertie de rotation linéique de la section                                     kg$\cdot$m
   *Cinématique de la poutre*                                                                                                       
   $y(x,t)$                                          Déflexion transverse au point $x$ et à l'instant $t$                           m
-  $\theta(x,t) \equiv \partial y/\partial x$        Pente / angle de fibre neutre                                                  rad
+  $\theta \equiv \psi(x,t)$                         Rotation de section ($\partial y/\partial x$ en Euler--Bernoulli seulement)    rad
   $\theta(L,t)$                                     Angle à la bouche du canon (angle de tir)                                      rad
   $\dot\theta = \partial \theta/\partial t$         Vitesse angulaire de bouche                                                    rad/s
   *Tuner*                                                                                                                          
@@ -272,50 +276,80 @@ et $1\ \text{mrad} \approx 3{,}438\ \text{MOA}.$
   *Simulation numérique*                                                                                                           
   $N$                                               Nombre d'éléments finis                                                        ---
   $L_e = L/N$                                       Longueur d'un élément                                                          m
+  $\Phi$                                            Paramètre de cisaillement $12EI/(\kappa G A L_e^2)$ de l'élément               ---
   $[K], [M], [C]$                                   Matrices globales de raideur, masse, amortissement                             ---
   $\{u(t)\}$                                        Vecteur des d.d.l. nodaux (translations + rotations)                           ---
   $\Delta t$                                        Pas de temps d'intégration Newmark-$\beta$                                     s
   $\gamma, \beta$                                   Paramètres du schéma de Newmark                                                ---
   $h_\text{offset}$                                 Bras de levier du moment de recul à la culasse (excitation)                    m
-:::
 
 # Développement Mathématique {#sec:math}
 
-## Modèle continu : poutre d'Euler--Bernoulli
+## Modèle continu : poutre de Timoshenko
 
-On modélise le canon comme une poutre prismatique encastrée à la culasse
-($x=0$) et libre à la bouche ($x=L$), de section $A(x)$ et de moment
-quadratique $I(x)$ (admis constants par morceaux ; les profils *bull*,
-*sporter* et coniques se traitent par variation par élément). En notant
-$y(x,t)$ la déflexion transversale, l'équation aux dérivées partielles
-régissant les petites oscillations vaut : $$\label{eq:EB}
-        \rho A \,\frac{\partial^2 y}{\partial t^2} \;+\; \frac{\partial^2}{\partial x^2}\!\left(EI \,\frac{\partial^2 y}{\partial x^2}\right) \;=\; q(x,t),$$
-où $q(x,t)$ représente le chargement transverse linéique. Les conditions
-aux limites sont :
-$$y(0,t) = 0,\qquad \frac{\partial y}{\partial x}(0,t) = 0,\qquad EI\,\frac{\partial^2 y}{\partial x^2}\bigg|_{x=L}\!\! = M_t,\qquad \frac{\partial}{\partial x}\!\left(EI\,\frac{\partial^2 y}{\partial x^2}\right)\bigg|_{x=L}\!\! = -F_t,$$
+On modélise le canon comme une poutre encastrée à la culasse ($x=0$) et
+libre à la bouche ($x=L$), de section $A(x)$ et de moment quadratique
+$I(x)$ (admis constants par morceaux ; les profils *bull*, *sporter* et
+coniques se traitent par variation par élément). La poutre de
+Timoshenko `\cite{Timoshenko}`{=latex} décrit chaque section par deux
+champs : la déflexion transversale $y(x,t)$ et la rotation de la section
+droite $\psi(x,t)$, qui diffère de la pente $\partial y/\partial x$ du
+glissement $\gamma_s = \partial y/\partial x - \psi$. L'effort tranchant
+vaut $T = \kappa G A\,\gamma_s$ et le moment fléchissant
+$M = EI\,\partial\psi/\partial x$ ; les petites oscillations obéissent
+aux deux équations $$\label{eq:timo}
+        \begin{aligned}
+            \rho A \,\frac{\partial^2 y}{\partial t^2} \;-\; \frac{\partial}{\partial x}\!\left[\kappa G A\left(\frac{\partial y}{\partial x} - \psi\right)\right] &= q(x,t),\\
+            \rho I \,\frac{\partial^2 \psi}{\partial t^2} \;-\; \frac{\partial}{\partial x}\!\left(EI\,\frac{\partial \psi}{\partial x}\right) \;-\; \kappa G A\left(\frac{\partial y}{\partial x} - \psi\right) &= \mu(x,t),
+        \end{aligned}$$ où $q(x,t)$ représente le chargement transverse
+linéique et $\mu(x,t)$ un couple linéique, $\rho I$ l'inertie de
+rotation de la section, $G = E/(2(1+\nu))$ le module de cisaillement et
+$\kappa$ le coefficient de cisaillement, qui tient compte de la
+répartition non uniforme du cisaillement sur la section. Pour un tube
+épais, la formule de Cowper `\cite{Cowper}`{=latex} donne
+$$\kappa \;=\; \frac{6(1+\nu)(1+r^2)^2}{(7+6\nu)(1+r^2)^2 + (20+12\nu)\,r^2}, \qquad r = \frac{D_\text{int}}{D_\text{ext}},$$
+soit $\kappa = 0{,}783$ pour le canon de référence ($r = 0{,}233$,
+$\nu = 0{,}3$). Les conditions aux limites sont :
+$$y(0,t) = 0,\qquad \psi(0,t) = 0,\qquad EI\,\frac{\partial \psi}{\partial x}\bigg|_{x=L}\!\! = M_t,\qquad \kappa G A\left(\frac{\partial y}{\partial x} - \psi\right)\bigg|_{x=L}\!\! = F_t,$$
 où $M_t$ et $F_t$ représentent respectivement le moment et la force
-appliqués par le tuner (incluant ses effets inertiels). Pour un canon de
-profil match à parois épaisses, l'hypothèse d'Euler--Bernoulli (sections
-planes restant planes et normales à la fibre neutre) reste raisonnable
-pour les premiers modes tant que $L/D_\text{ext} \gtrsim 20$ (ici
-$27{,}5$) ; elle l'est moins pour les modes supérieurs, dont la
-demi-longueur d'onde se rapproche du diamètre, et un modèle de
-Timoshenko, intégrant l'inertie de rotation et la déformation par
-cisaillement, devient préférable. Le contrôle `timoshenko_check.jl`
-chiffre l'écart : la poutre de Timoshenko abaisse de $0{,}9$ à
-$1{,}4\,\%$ la fréquence du mode 3 et de $1{,}7$ à $2{,}5\,\%$ celle du
-mode 4, qui portent l'accord
+appliqués par le tuner (incluant ses effets inertiels). Si l'on néglige
+le cisaillement ($\kappa G A \to \infty$, donc
+$\psi = \partial y/\partial x$) et l'inertie de rotation
+($\rho I \to 0$), les deux équations se réduisent à celle
+d'Euler--Bernoulli : $$\label{eq:EB}
+        \rho A \,\frac{\partial^2 y}{\partial t^2} \;+\; \frac{\partial^2}{\partial x^2}\!\left(EI \,\frac{\partial^2 y}{\partial x^2}\right) \;=\; q(x,t).$$
+
+La poutre de Timoshenko est celle du simulateur depuis le 10 décembre
+2026 ; jusque-là, le canon y était une poutre d'Euler--Bernoulli
+[\[eq:EB\]](#eq:EB){reference-type="eqref" reference="eq:EB"}, dont les
+sections planes restent normales à la fibre neutre. Cette hypothèse
+reste raisonnable pour les premiers modes tant que
+$L/D_\text{ext} \gtrsim 20$ (ici $27{,}5$), mais elle l'est moins pour
+les modes 3 et 4, qui portent l'accord
 (section [4.3](#sec:decomposition){reference-type="ref"
-reference="sec:decomposition"}) --- assez pour rapprocher de la bouche
-d'une dizaine à une quinzaine de millimètres l'optimum et le nœud du
-balayage en porte-à-faux
-(section [5.6](#sec:position){reference-type="ref"
-reference="sec:position"}). Le modèle publié reste en Euler--Bernoulli ;
-ses cotes sont à lire avec cette marge.
+reference="sec:decomposition"}) et dont la demi-longueur d'onde ne fait
+plus que quelques diamètres. Le contrôle `timoshenko_check.jl` chiffre
+l'écart : la poutre de Timoshenko abaisse de $0{,}9$ à $1{,}4\,\%$ la
+fréquence du mode 3, de $1{,}7$ à $2{,}5\,\%$ celle du mode 4 et de
+$2{,}6$ à $3{,}9\,\%$ celle du mode 5. C'est peu en fréquence, mais la
+balle voit le mode 4 accomplir plus de deux cycles et demi avant de
+sortir : le décalage de phase qui en résulte rapproche de la bouche
+d'une quinzaine de millimètres l'optimum du balayage en porte-à-faux (de
+$115$ à $100$ mm à 100 g, de $65$ à $50$ mm à 200 g) et d'une dizaine le
+nœud (section [5.6](#sec:position){reference-type="ref"
+reference="sec:position"}). Le même contrôle confronte le modèle à une
+référence indépendante (400 éléments linéaires, 40 modes) : leurs
+balayages diffèrent de moins de $0{,}04$ MOA/ms ; quand $\kappa$ varie
+de $0{,}6$ à $0{,}9$, l'optimum ne bouge que de 5 mm. L'angle de bouche
+$\theta(L,t)$ est lu sur la rotation de section $\psi(L,t)$ : le tuner,
+serré sur la bouche, tourne avec elle. La balle, elle, sort selon l'axe
+de l'âme, de pente $\partial y/\partial x$ ; lire cette pente plutôt que
+$\psi$ change $\dot\theta(L,t_b)$ de moins de $0{,}06$ MOA/ms sur les
+balayages.
 
 <figure id="fig:schema_canon">
 
-<figcaption>Modèle du canon : poutre d’Euler-Bernoulli encastrée à la
+<figcaption>Modèle du canon : poutre de Timoshenko encastrée à la
 culasse (<span class="math inline"><em>x</em> = 0</span>), libre à la
 bouche (<span class="math inline"><em>x</em> = <em>L</em></span>),
 portant à son extrémité une masse ponctuelle et son inertie de rotation
@@ -329,50 +363,110 @@ class="math inline"><em>y</em>(<em>x</em>,<em>t</em>)</span>.</figcaption>
 ## Discrétisation par éléments finis
 
 On cherche une solution faible de
-[\[eq:EB\]](#eq:EB){reference-type="eqref" reference="eq:EB"}. En
-multipliant par une fonction test $w(x)$ de classe $\mathcal{C}^1$
-vérifiant les conditions essentielles et en intégrant deux fois par
+[\[eq:timo\]](#eq:timo){reference-type="eqref" reference="eq:timo"}. En
+multipliant les deux équations par des fonctions test $w(x)$ et
+$\chi(x)$ vérifiant les conditions essentielles et en intégrant par
 parties sur $[0,L]$, on obtient la *formulation variationnelle* :
 $$\label{eq:weak}
-        \int_0^L \rho A \,\ddot y\, w \,\mathrm{d}x \;+\; \int_0^L EI\, y'' w'' \,\mathrm{d}x \;=\; \int_0^L q\,w\,\mathrm{d}x \;+\; [\text{termes de bord}].$$
+        \begin{split}
+            &\int_0^L \!\big(\rho A \,\ddot y\, w + \rho I\,\ddot\psi\,\chi\big)\,\mathrm{d}x \;+\; \int_0^L \!\big[EI\, \psi'\chi' + \kappa G A\,(y' - \psi)(w' - \chi)\big]\,\mathrm{d}x \\
+            &\qquad =\; \int_0^L \!\big(q\,w + \mu\,\chi\big)\,\mathrm{d}x \;+\; [\text{termes de bord}].
+        \end{split}$$
 
-Le canon est partitionné en $N$ éléments de longueur $L_e$. Sur chaque
-élément, on attribue deux degrés de liberté par nœud : la déflexion $y$
-et la rotation $\theta = y'$. On exprime le champ local $y_e(\xi)$, où
-$\xi \in [0,L_e]$ est la coordonnée locale, à l'aide des **fonctions de
-forme d'Hermite cubiques** : $$\label{eq:hermite}
-        y_e(\xi) = \mathbf{N}(\xi)\, \mathbf{u}_e, \qquad \mathbf{u}_e = \begin{pmatrix} y_1 \\ \theta_1 \\ y_2 \\ \theta_2 \end{pmatrix},$$
-avec $$\begin{aligned}
+Le canon est partitionné en $N$ éléments de longueur $L_e$. Chaque nœud
+porte deux degrés de liberté : la déflexion $y$ et la rotation de
+section $\psi$, notée $\theta$ dans la suite. Interpoler $y$ et $\psi$
+indépendamment, par des polynômes de même degré, rend l'élément trop
+raide dès qu'il est court devant le diamètre (*verrouillage en
+cisaillement*). On emploie donc l'élément à *interpolation
+interdépendante* de Przemieniecki `\cite{Przemieniecki}`{=latex} et de
+Friedman et Kosmatka `\cite{FriedmanKosmatka}`{=latex} : $y$ y est
+cubique et $\psi$ quadratique, liés de sorte que l'élément rende
+exactement la statique d'une poutre de Timoshenko sans charge répartie,
+à tout élancement. Il dépend du paramètre de cisaillement
+$$\Phi \;=\; \frac{12\,EI}{\kappa G A\,L_e^2},$$ qui vaut $1{,}388$ pour
+le canon de référence à 20 éléments ($L_e = 33$ mm, à peine un diamètre
+et demi) ; sur la longueur entière du canon, il ne vaudrait que
+$0{,}0035$ : c'est à l'échelle des modes élevés, non du fondamental, que
+le cisaillement compte. En notant $\bar\xi = \xi/L_e$, où
+$\xi \in [0,L_e]$ est la coordonnée locale, et
+$\mathbf{u}_e = (y_1, \theta_1, y_2, \theta_2)^\top$ les degrés de
+liberté de l'élément, $$\begin{aligned}
+        y_e &= \tfrac{1}{1+\Phi}\Big[\big(1 + \Phi - \Phi\bar\xi - 3\bar\xi^2 + 2\bar\xi^3\big)\,y_1 + \big(\Phi\bar\xi + 3\bar\xi^2 - 2\bar\xi^3\big)\,y_2 \\
+        &\qquad + L_e\big((1+\tfrac{\Phi}{2})\bar\xi - (2+\tfrac{\Phi}{2})\bar\xi^2 + \bar\xi^3\big)\,\theta_1 \\
+        &\qquad + L_e\big(-\tfrac{\Phi}{2}\bar\xi - (1-\tfrac{\Phi}{2})\bar\xi^2 + \bar\xi^3\big)\,\theta_2\Big] \;=\; \mathbf{N}_y\,\mathbf{u}_e,\\
+        \psi_e &= \tfrac{1}{1+\Phi}\Big[\tfrac{6(\bar\xi^2-\bar\xi)}{L_e}\,(y_1 - y_2) + \big(1 + \Phi - (4+\Phi)\bar\xi + 3\bar\xi^2\big)\,\theta_1 \\
+        &\qquad + \big(3\bar\xi^2 - (2-\Phi)\bar\xi\big)\,\theta_2\Big] \;=\; \mathbf{N}_\psi\,\mathbf{u}_e.
+    
+\end{aligned}$$ En reportant ces interpolations dans
+[\[eq:weak\]](#eq:weak){reference-type="eqref" reference="eq:weak"}, on
+obtient en forme fermée la matrice de raideur élémentaire
+$$^e \;=\; \frac{EI}{(1+\Phi)\,L_e^3}
+        \begin{bmatrix}
+            12     & 6L_e            & -12    & 6L_e            \\
+            6L_e   & (4+\Phi)L_e^2   & -6L_e  & (2-\Phi)L_e^2   \\
+            -12    & -6L_e           & 12     & -6L_e           \\
+            6L_e   & (2-\Phi)L_e^2   & -6L_e  & (4+\Phi)L_e^2
+        \end{bmatrix}$$ et la matrice de masse cohérente, somme des
+inerties de translation et de rotation,
+$$^e \;=\; \frac{\rho A L_e}{(1+\Phi)^2}
+        \begin{bmatrix}
+            m_1  & m_2  & m_3  & m_4  \\
+            m_2  & m_5  & -m_4 & m_6  \\
+            m_3  & -m_4 & m_1  & -m_2 \\
+            m_4  & m_6  & -m_2 & m_5
+        \end{bmatrix}
+        \;+\; \frac{\rho I}{(1+\Phi)^2\,L_e}
+        \begin{bmatrix}
+            r_1  & r_2  & -r_1 & r_2  \\
+            r_2  & r_3  & -r_2 & r_4  \\
+            -r_1 & -r_2 & r_1  & -r_2 \\
+            r_2  & r_4  & -r_2 & r_3
+        \end{bmatrix},$$ avec $$\begin{aligned}
+        m_1 &= \tfrac{13}{35} + \tfrac{7}{10}\Phi + \tfrac{1}{3}\Phi^2, & m_2 &= \big(\tfrac{11}{210} + \tfrac{11}{120}\Phi + \tfrac{1}{24}\Phi^2\big)L_e, \\
+        m_3 &= \tfrac{9}{70} + \tfrac{3}{10}\Phi + \tfrac{1}{6}\Phi^2, & m_4 &= -\big(\tfrac{13}{420} + \tfrac{3}{40}\Phi + \tfrac{1}{24}\Phi^2\big)L_e, \\
+        m_5 &= \big(\tfrac{1}{105} + \tfrac{1}{60}\Phi + \tfrac{1}{120}\Phi^2\big)L_e^2, & m_6 &= -\big(\tfrac{1}{140} + \tfrac{1}{60}\Phi + \tfrac{1}{120}\Phi^2\big)L_e^2, \\
+        r_1 &= \tfrac{6}{5}, & r_2 &= \big(\tfrac{1}{10} - \tfrac{1}{2}\Phi\big)L_e, \\
+        r_3 &= \big(\tfrac{2}{15} + \tfrac{1}{6}\Phi + \tfrac{1}{3}\Phi^2\big)L_e^2, & r_4 &= \big(-\tfrac{1}{30} - \tfrac{1}{6}\Phi + \tfrac{1}{6}\Phi^2\big)L_e^2.
+    
+\end{aligned}$$ Le contrôle `timoshenko_check.jl` retrouve ces formes
+fermées en intégrant les fonctions de forme (écart relatif de
+$5 \times 10^{-12}$ sur la raideur, $2 \times 10^{-16}$ sur la masse).
+
+À $\Phi = 0$ et $\rho I = 0$, l'élément redevient exactement celui
+d'Euler--Bernoulli : $\psi$ se confond avec la pente $y'$ et
+$\mathbf{N}_y$ avec les **fonctions de forme d'Hermite cubiques**
+$$\begin{aligned}
         N_1(\xi) &= 1 - 3\bar\xi^2 + 2\bar\xi^3, & N_2(\xi) &= L_e\,(\bar\xi - 2\bar\xi^2 + \bar\xi^3), \\
         N_3(\xi) &= 3\bar\xi^2 - 2\bar\xi^3, & N_4(\xi) &= L_e\,(-\bar\xi^2 + \bar\xi^3),
     
-\end{aligned}$$ où $\bar\xi = \xi/L_e$. Ces polynômes garantissent la
-continuité $\mathcal{C}^1$ aux nœuds, exigée par l'opérateur
-biharmonique de [\[eq:weak\]](#eq:weak){reference-type="eqref"
-reference="eq:weak"}.
-
-En reportant [\[eq:hermite\]](#eq:hermite){reference-type="eqref"
-reference="eq:hermite"} dans
-[\[eq:weak\]](#eq:weak){reference-type="eqref" reference="eq:weak"}, on
-obtient pour chaque élément la matrice de raideur élémentaire
-$$^e \;=\; \int_0^{L_e} EI\, (\mathbf{N}'')^{\!\top} \mathbf{N}'' \,\mathrm{d}\xi
-        \;=\; \frac{EI}{L_e^3}
+\end{aligned}$$ qui garantissent la continuité $\mathcal{C}^1$ exigée
+par l'opérateur biharmonique de
+[\[eq:EB\]](#eq:EB){reference-type="eqref" reference="eq:EB"}. Raideur
+et masse deviennent alors $$^e_{\Phi=0} \;=\; \frac{EI}{L_e^3}
         \begin{bmatrix}
             12     & 6L_e   & -12    & 6L_e   \\
             6L_e   & 4L_e^2 & -6L_e  & 2L_e^2 \\
             -12    & -6L_e  & 12     & -6L_e  \\
             6L_e   & 2L_e^2 & -6L_e  & 4L_e^2
-        \end{bmatrix},$$ et la matrice de masse cohérente
-$$^e \;=\; \int_0^{L_e} \rho A\, \mathbf{N}^{\!\top} \mathbf{N} \,\mathrm{d}\xi
-        \;=\; \frac{\rho A L_e}{420}
+        \end{bmatrix},$$ $$^e_{\Phi=0} \;=\; \frac{\rho A L_e}{420}
         \begin{bmatrix}
             156    & 22L_e  & 54     & -13L_e \\
             22L_e  & 4L_e^2 & 13L_e  & -3L_e^2 \\
             54     & 13L_e  & 156    & -22L_e \\
             -13L_e & -3L_e^2 & -22L_e & 4L_e^2
-        \end{bmatrix}.$$ Le vecteur de chargement nodal s'obtient
-analoguement par
-$\mathbf{f}_e = \int_0^{L_e} q(\xi,t)\, \mathbf{N}^{\!\top}\,\mathrm{d}\xi$.
+        \end{bmatrix}.$$ C'est ce cas limite, le modèle du simulateur
+jusqu'au 10 décembre 2026, que les scripts rétablissent pour comparer
+les deux théories.
+
+Le vecteur de chargement nodal s'obtient par
+$\mathbf{f}_e = \int_0^{L_e} q\,\mathbf{N}_y^{\!\top}\,\mathrm{d}\xi$ :
+une force ponctuelle $F$ appliquée en $\xi_0$ se répartit en
+$\mathbf{N}_y(\xi_0)^{\!\top} F$, un couple ponctuel $C$ en
+$\mathbf{N}_\psi(\xi_0)^{\!\top} C$, puisqu'un couple travaille sur la
+rotation de la section. Une charge uniforme donne le même vecteur nodal
+que sous Euler--Bernoulli,
+$q L_e\,(\tfrac12,\ \tfrac{L_e}{12},\ \tfrac12,\ -\tfrac{L_e}{12})^\top$.
 
 ## Assemblage, conditions aux limites et intégration du tuner
 
@@ -413,17 +507,21 @@ appliquée à la culasse. Si l'arme est tenue de manière non parfaitement
 symétrique (ce qui est toujours le cas), cette force induit un moment
 transverse $M_0(t)$ à la base du canon. Appliqué au nœud d'encastrement
 même, un couple ne ferait rien ; le modèle l'applique à l'abscisse fixe
-$x_M = L/20$, réparti sur les nœuds par les dérivées des fonctions de
-forme, si bien que la réponse ne dépend pas du maillage (jusqu'au 10
-décembre 2026, il l'appliquait au premier nœud libre, à $L/N$ de la
-culasse, et la réponse variait presque en $1/N$ (tuner de 200 g sans
-porte-à-faux) : $-0{,}43$, $-0{,}24$ et $-0{,}14$ MOA/ms à 10, 20 et 40
-éléments ; elle vaut maintenant $-0{,}33$, $-0{,}24$, $-0{,}23$ et
-$-0{,}23$ à 10, 20, 40 et 80). Ce point d'application fait partie de
-l'excitation effective, comme $h_\text{offset}$ : ce n'est pas une cote
-de l'arme. On modélise typiquement $p(t)$ par un profil de Pierret ou un
-ajustement gaussien sur les courbes pression-temps mesurées, d'amplitude
-pic $p_{\max} \sim 200$ MPa pour la .22 LR et de durée caractéristique
+$x_M = L/20$, réparti sur les nœuds par les fonctions de forme de la
+rotation $\mathbf{N}_\psi$ (les dérivées des fonctions d'Hermite sous
+Euler--Bernoulli), si bien que la réponse converge quand on raffine le
+maillage (jusqu'au 10 décembre 2026, il l'appliquait au premier nœud
+libre, à $L/N$ de la culasse, et la réponse variait presque en $1/N$
+(tuner de 200 g sans porte-à-faux, poutre d'Euler--Bernoulli) :
+$-0{,}43$, $-0{,}24$ et $-0{,}14$ MOA/ms à 10, 20 et 40 éléments ;
+appliquée à $L/20$, elle valait $-0{,}33$, $-0{,}24$, $-0{,}23$ et
+$-0{,}23$ à 10, 20, 40 et 80 éléments ; sous la poutre de Timoshenko,
+elle vaut $+2{,}34$, $+2{,}53$, $+2{,}56$ et $+2{,}57$). Ce point
+d'application fait partie de l'excitation effective, comme
+$h_\text{offset}$ : ce n'est pas une cote de l'arme. On modélise
+typiquement $p(t)$ par un profil de Pierret ou un ajustement gaussien
+sur les courbes pression-temps mesurées, d'amplitude pic
+$p_{\max} \sim 200$ MPa pour la .22 LR et de durée caractéristique
 $\sim 0{,}5$ ms.
 
 Physiquement, ce moment n'est pas un artefact d'asymétrie de tenue : il
@@ -456,7 +554,7 @@ par équilibrage) : monter le même canon sur une arme plus légère, ou
 dont l'âme est plus haut placée au-dessus du centre de gravité, amplifie
 les vibrations. Comme $h_\text{offset}$ ne fait que multiplier la
 réponse, le nœud ($\theta(t_b)=0$) reste au même réglage du tuner (à
-200 g, 87,8 mm pour $h_\text{offset}$ multiplié par 0,8, 1 ou 1,25) :
+200 g, 78,5 mm pour $h_\text{offset}$ multiplié par 0,8, 1 ou 1,25) :
 c'est la compensation obtenue, $\dot\theta(t_b)$ au nœud, qui change
 dans le même rapport.
 
@@ -566,34 +664,36 @@ solutions $(\omega_n^2,\{\phi_n\})$ donnent les pulsations propres
 $\omega_n$ et les modes propres $\{\phi_n\}$. Les fréquences en hertz
 sont $f_n = \omega_n/(2\pi)$. Pour le canon de référence du simulateur
 (acier, $L=0{,}66$ m, $D_\text{ext}=24$ mm cylindrique,
-$D_\text{int}=5{,}6$ mm), une résolution MEF à 20 éléments donne les
-premiers modes suivants (fréquences en hertz ; les deux dernières
-colonnes sont les réglages retenus en
+$D_\text{int}=5{,}6$ mm), une résolution MEF à 20 éléments (poutre de
+Timoshenko) donne les premiers modes suivants (fréquences en hertz ; les
+deux dernières colonnes sont les réglages retenus en
 section [5.6](#sec:position){reference-type="ref"
 reference="sec:position"}) :
 
 ::: center
   ------- --------- ------------------- --------- ---------- ---------
   Mode        Canon   Tuner à la bouche                100 g     200 g
-                 nu               200 g     400 g   à 115 mm   à 65 mm
-  $f_1$       39,95               34,16     30,08      35,27     32,85
-  $f_2$       250,4               217,6     184,6      200,4     194,6
-  $f_3$       701,1               602,1     450,9      525,4     525,9
-  $f_4$     1 373,8             1 134,7     851,1    1 020,8   1 025,4
-  $f_5$     2 271,3             1 785,9   1 497,6    1 732,9   1 725,8
+                 nu               200 g     400 g   à 100 mm   à 50 mm
+  $f_1$       39,92               34,13     30,06      35,45     33,14
+  $f_2$       248,9               216,5     183,9      204,0     199,2
+  $f_3$       691,2               595,5     448,0      535,8     537,6
+  $f_4$     1 339,1             1 114,8     837,9    1 025,3   1 029,8
+  $f_5$     2 182,9             1 739,5   1 455,3    1 705,5   1 694,0
   ------- --------- ------------------- --------- ---------- ---------
 :::
 
 La solution analytique pour la poutre cantilever nue,
 $f_1 = \tfrac{1{,}875^2}{2\pi}\sqrt{EI/(\rho A L^4)}$, donne
-$f_1 = 39{,}95$ Hz, que le calcul MEF retrouve. L'ajout d'un tuner de
-200 g à la bouche fait chuter $f_1$ d'environ $14\,\%$ (de 39,9 à 34,2
-Hz), un tuner de 400 g de $25\,\%$. Les modes supérieurs baissent
-davantage : de 0 à 400 g, $26\,\%$ pour le mode 2, $36$ et $38\,\%$ pour
-les modes 3 et 4. Le porte-à-faux accentue l'écart : sur toute la course
-d'un tuner de 100 g (0 à 200 mm), $f_1$ ne baisse que de $7\,\%$, $f_3$
-et $f_4$ de $29$ et $26\,\%$. C'est ce qui fait de ces deux modes, et
-non du fondamental, les porteurs de l'accord
+$f_1 = 39{,}95$ Hz sous Euler--Bernoulli ; la poutre de Timoshenko n'en
+retranche que $0{,}09\,\%$ ($39{,}92$ Hz), le cisaillement et l'inertie
+de rotation étant négligeables à la longueur d'onde du fondamental.
+L'ajout d'un tuner de 200 g à la bouche fait chuter $f_1$ d'environ
+$14\,\%$ (de 39,9 à 34,1 Hz), un tuner de 400 g de $25\,\%$. Les modes
+supérieurs baissent davantage : de 0 à 400 g, $26\,\%$ pour le mode 2,
+$35$ et $37\,\%$ pour les modes 3 et 4. Le porte-à-faux accentue l'écart
+: sur toute la course d'un tuner de 100 g (0 à 200 mm), $f_1$ ne baisse
+que de $7\,\%$, $f_3$ et $f_4$ de $29$ et $25\,\%$. C'est ce qui fait de
+ces deux modes, et non du fondamental, les porteurs de l'accord
 (section [4.3](#sec:decomposition){reference-type="ref"
 reference="sec:decomposition"}).
 
@@ -658,18 +758,25 @@ $\dot\theta(L,t_b)$ à $10^{-10}$ MOA/ms près (script
 `modal_decomposition.jl`). Sur les balayages de la
 section [5.6](#sec:position){reference-type="ref"
 reference="sec:position"}, les modes 3 et 4 --- vers 0,5 et 1 kHz une
-fois le tuner monté, que la balle voit $1{,}35$ et $2{,}6$ fois avant de
-sortir --- portent ensemble $85$ à $105\,\%$ du débattement de
-$\dot\theta(L,t_b)$ ; le mode 5 apporte jusqu'à $17\,\%$, le fondamental
-et les modes 6 et suivants moins de $1\,\%$ chacun. La course du tuner
-abaisse les modes 3 et 4 de $29$ et $26\,\%$ (100 g), ce qui recule leur
-phase de sortie d'un demi-cycle et de $0{,}84$ cycle : de quoi faire
-basculer la bouche d'un extrême à l'autre.
+fois le tuner monté, que la balle voit $1{,}38$ et $2{,}6$ fois avant de
+sortir --- portent l'essentiel du débattement de $\dot\theta(L,t_b)$ :
+ensemble $89\,\%$ sur le balayage en masse et $98\,\%$ sur le balayage
+en porte-à-faux à 100 g, le mode 5 apportant $13$ et $5\,\%$. À 200 g,
+le partage est moins net : le mode 4 porte à lui seul $92\,\%$ du
+débattement, mais le mode 3 en retranche $36\,\%$, et les modes 2 et 5
+en apportent $23$ et $22\,\%$ ; les modes 3 et 4 n'en portent plus
+ensemble que $56\,\%$ (jusqu'au 10 décembre 2026, sous la poutre
+d'Euler--Bernoulli : $85$ à $105\,\%$ sur les trois balayages, le mode 5
+apportant jusqu'à $17\,\%$). Le fondamental et les modes 6 et suivants
+restent sous $1{,}5\,\%$ chacun. La course du tuner abaisse les modes 3
+et 4 de $29$ et $25\,\%$ (100 g), ce qui recule leur phase de sortie
+d'un demi-cycle et de $0{,}81$ cycle : de quoi faire basculer la bouche
+d'un extrême à l'autre.
 
 Ce partage tient à l'amortissement *supposé* autant qu'au canon. Fixé à
 $\zeta = 1\,\%$ sur les modes 1 et 2, l'amortissement de Rayleigh croît
-avec la fréquence : $2{,}3$ et $4{,}4\,\%$ sur les modes 3 et 4, $7$ à
-$16\,\%$ sur les modes 5 à 7, qu'il a presque éteints à la sortie. Moins
+avec la fréquence : $2{,}3$ et $4{,}3\,\%$ sur les modes 3 et 4, $7$ à
+$15\,\%$ sur les modes 5 à 7, qu'il a presque éteints à la sortie. Moins
 amortis, ceux-ci participeraient à l'accord et le rendraient plus raide
 ; plus amortis, les modes 3 et 4 réduiraient l'autorité du tuner --- de
 moitié vers $\zeta = 10\,\%$. Aucune mesure publiée ne tranche ; la page
@@ -921,12 +1028,12 @@ modèle amputé le rend inutilisable : la cible dérivée ($6{,}88$ MOA/ms)
 n'est plus approchée, ni en masse ni en position. Le balayage
 systématique de `sensitivity_map.jl` généralise ce constat : sur quatre
 longueurs de canon et cinq amortissements, le bras de levier *requis*
-pour atteindre la cible reste compris entre $3{,}4$ et $13{,}8$ fois la
+pour atteindre la cible reste compris entre $3{,}4$ et $14{,}3$ fois la
 cote physique. Aucun réglage ne referme cet écart, ce qui désigne un
 mécanisme absent plutôt qu'un paramètre mal choisi. Ce diagnostic a
 depuis été affiné (`sensitivity_coupled.jl`) : rendre ce mécanisme au
 modèle --- avec le tube du tuner traité en poutre élastique --- abaisse
-l'écart à $1{,}2$--$2{,}5$ fois selon l'amortissement, un quasi-manque
+l'écart à $1{,}4$--$2{,}6$ fois selon l'amortissement, un quasi-manque
 et non un mur, la cible restant toutefois inatteinte à tout réglage
 physique. La seule grandeur confrontée à la mesure reste
 $\dot\theta(L,t_b)$.
@@ -937,24 +1044,26 @@ $\dot\theta(L,t_b)$.
 angulaire $\dot\theta(L,t)$. Le trait rouge pointillé marque
 $t_b = 2{,}57$ ms (balistique intérieure couplée) ; le trait vert
 pointillé indique la cible *dérivée* ($6{,}88$ MOA/ms). À $t_b$, cette
-configuration sans porte-à-faux donne $\dot\theta = -0{,}24$ MOA/ms ---
-le tuner a bien redressé le canon nu, qui vaut $-2{,}09$, mais le signe
-reste négatif : c'est le porte-à-faux, non la seule masse, qui amène
-$\dot\theta$ du bon côté (jusqu'à $+6{,}39$ à $65$ mm). Voir la réserve
-ci-dessous.](plot_tir_nominal.png){#fig:reponse_transitoire
+configuration sans porte-à-faux donne $\dot\theta = +2{,}53$ MOA/ms ---
+le tuner a redressé le canon nu, qui vaut $-4{,}02$, jusqu'au bon signe,
+mais à un peu plus du tiers de la cible : c'est le porte-à-faux qui
+amène $\dot\theta$ près de celle-ci (jusqu'à $+6{,}51$ à $50$ mm). Sous
+la poutre d'Euler--Bernoulli, jusqu'au 10 décembre 2026, cette
+configuration donnait $-0{,}24$, et le signe restait négatif. Voir la
+réserve ci-dessous.](plot_tir_nominal.png){#fig:reponse_transitoire
 width="0.85\\linewidth"}
 
 ![Balayage paramétrique sur la masse du tuner $m_t \in [0, 400]$ g
 (autres paramètres fixes). De haut en bas : (i) $\dot\theta(L,t_b)$
-*change de signe*, mais pas de façon monotone : de $-2{,}1$ MOA/ms pour
-le canon nu (bouche descendante à la sortie), il plonge à $-7{,}8$ vers
-150 g, bascule jusqu'à $+5{,}8$ vers 250 g (montante), puis retombe vers
-$+1{,}2$ à $+1{,}6$ au-delà de 350 g. Le basculement est le mécanisme de
-Kolbe ; sa raideur vient des modes 3 et 4, que la masse abaisse de $36$
-et $38\,\%$ sur la plage
+*change de signe*, mais pas de façon monotone : de $-4{,}0$ MOA/ms pour
+le canon nu (bouche descendante à la sortie), il plonge à $-7{,}5$ vers
+125 g, bascule jusqu'à $+5{,}8$ vers 225 g (montante), puis retombe vers
+$+0{,}8$ à $+1{,}6$ au-delà de 350 g. Le basculement est le mécanisme de
+Kolbe ; sa raideur vient des modes 3 et 4, que la masse abaisse de $35$
+et $37\,\%$ sur la plage
 (section [4.3](#sec:decomposition){reference-type="ref"
-reference="sec:decomposition"}) ; (ii) $\theta(L,t_b)$ passe de $-231$
-µrad (canon nu) à $+491$ µrad vers 200 g, puis redescend à $-112$ µrad à
+reference="sec:decomposition"}) ; (ii) $\theta(L,t_b)$ passe de $-155$
+µrad (canon nu) à $+472$ µrad vers 175 g, puis redescend à $-94$ µrad à
 400 g : le point d'impact moyen se déplace avec la masse ; (iii) $f_1$
 décroît de façon monotone de 39,9 à 30,1 Hz (relation prévue par le
 quotient de Rayleigh, équation
@@ -986,21 +1095,21 @@ $1\,\%$) --- une validation de la *théorie*, non de notre simulateur.
 
 Ce qui demeure hors de portée est l'*amplitude absolue*. À
 $t_b = 2{,}57$ ms, le modèle encastré donne $\dot\theta(L,t_b)$ du bon
-*signe* --- négatif pour le canon nu ($-2{,}09$ MOA/ms, bouche
+*signe* --- négatif pour le canon nu ($-4{,}02$ MOA/ms, bouche
 descendante, comme les $-9{,}4$ mesurés par Kolbe), très sensible à la
-masse de bouche posée sans porte-à-faux (de $-7{,}8$ à 150 g à $+5{,}8$
-à 250 g ; $-0{,}24$ à 200 g, $+1{,}6$ à 400 g), porté à $+6{,}39$ en
-vissant un tuner de 200 g à $65$ mm --- mais insuffisant pour atteindre
+masse de bouche posée sans porte-à-faux (de $-7{,}5$ à 125 g à $+5{,}8$
+à 225 g ; $+2{,}53$ à 200 g, $+1{,}6$ à 400 g), porté à $+6{,}51$ en
+vissant un tuner de 200 g à $50$ mm --- mais insuffisant pour atteindre
 la cible *dérivée* de $6{,}88$ MOA/ms. Et ce déficit n'est pas un défaut
 de réglage : le balayage systématique de `sensitivity_map.jl`, sur
 quatre longueurs de canon et cinq amortissements, montre qu'atteindre la
-cible exigerait un bras de levier de $3{,}4$ à $13{,}8$ fois sa valeur
+cible exigerait un bras de levier de $3{,}4$ à $14{,}3$ fois sa valeur
 physique, *sans exception*. C'est le symptôme, déjà rencontré, de la
 *rotation de corps rigide* absente du modèle encastré, non un défaut du
 profil balistique. Un modèle qui *contient* cette rotation
 (`sensitivity_coupled.jl`) le confirme et le quantifie : le manque n'y
-est plus que de $1{,}2$ à $2{,}5$ fois selon l'amortissement --- le «
-$3{,}4$--$13{,}8$ » mesurait donc surtout ce que l'encastrement omet. Il
+est plus que de $1{,}4$ à $2{,}6$ fois selon l'amortissement --- le «
+$3{,}4$--$14{,}3$ » mesurait donc surtout ce que l'encastrement omet. Il
 est d'ailleurs notable que le passage à la balistique couplée *améliore*
 l'accord qualitatif : à l'ancien $t_b \approx 2{,}5$ ms le canon nu
 ressortait *montant* (mauvais signe) ; au temps correct il ressort
@@ -1027,7 +1136,7 @@ $\dot\theta(L,t_b)$). La fenêtre d'optimalité en $\dot\theta$ est large
 cible, section [5.6](#sec:position){reference-type="ref"
 reference="sec:position"}) : les modes qui portent l'accord ne sont vus
 qu'une à trois fois avant la sortie, et toute la course ne recule leur
-phase de sortie que d'un demi-cycle à $0{,}84$ cycle. Le réglage du
+phase de sortie que d'un demi-cycle à $0{,}81$ cycle. Le réglage du
 tuner sert alors surtout à compenser la dispersion de vitesse, le
 réglage du viseur prenant en charge le décalage du POI.
 
@@ -1057,13 +1166,13 @@ masse ponctuelle du modèle précédent.
 fourchette réelle (100 et 200 g). En haut : $\dot\theta(L,t_b)$ en
 fonction du porte-à-faux $d$ ; la bande verte marque $\pm 1$ MOA/ms
 autour de la cible dérivée ($6{,}88$ MOA/ms). Le porte-à-faux seul fait
-passer le taux angulaire de $-7{,}0$ à $+6{,}4$ MOA/ms (100 g) ou de
-$-0{,}2$ à $+6{,}4$ (200 g) : dans les deux cas la course mène d'une
-arme non compensée à moins de $0{,}5$ MOA/ms de la cible. En bas : $f_1$
-décroît avec $d$, la position décalant les mêmes fréquences modales que
-la masse --- de $7\,\%$ seulement pour $f_1$ sur la course à 100 g, de
-$29$ et $26\,\%$ pour les modes 3 et 4, qui portent l'accord
-(section [4.3](#sec:decomposition){reference-type="ref"
+passer le taux angulaire de $-7{,}3$ à $+6{,}5$ MOA/ms (100 g) ou de
+$+2{,}5$ à $+6{,}5$ (200 g) : la course mène d'une arme non compensée
+(100 g) ou à peine compensée (200 g) à moins de $0{,}4$ MOA/ms de la
+cible. En bas : $f_1$ décroît avec $d$, la position décalant les mêmes
+fréquences modales que la masse --- de $7\,\%$ seulement pour $f_1$ sur
+la course à 100 g, de $29$ et $25\,\%$ pour les modes 3 et 4, qui
+portent l'accord (section [4.3](#sec:decomposition){reference-type="ref"
 reference="sec:decomposition"}).](plot_balayage_position.png){#fig:balayage_position
 width="0.85\\linewidth"}
 
@@ -1071,12 +1180,14 @@ Trois résultats se dégagent. D'abord, *la position suffit à accorder* :
 nul besoin de changer de poids, la course du tuner traverse toute la
 plage utile. Ensuite, *le poids détermine où sur la course*, non la
 possibilité d'accorder : $\dot\theta$ s'approche au plus près de la
-cible vers $d \approx 115$ mm à 100 g et vers $d \approx 65$ mm à 200 g
---- sans l'atteindre, le maximum de $6{,}39$ restant sous les $6{,}88$
+cible vers $d \approx 100$ mm à 100 g et vers $d \approx 50$ mm à 200 g
+--- sans l'atteindre, le maximum de $6{,}52$ restant sous les $6{,}88$
 requis --- plus la masse est légère, plus le sweet spot est éloigné de
 la bouche. Enfin, *l'optimum est large* dans les deux cas : la zone à
-moins de 1 MOA/ms de la cible couvre $40$ mm de course à 100 g ($100$ à
-$140$ mm) comme à 200 g ($45$ à $85$ mm). Masse et position forment
+moins de 1 MOA/ms de la cible couvre $40$ mm de course à 100 g ($85$ à
+$125$ mm) comme à 200 g ($30$ à $70$ mm). Sous la poutre
+d'Euler--Bernoulli, jusqu'au 10 décembre 2026, ces cotes étaient de
+$115$ et $65$ mm, le maximum de $6{,}39$. Masse et position forment
 ainsi un unique *espace d'accord*, le poids fixant la courbe et la
 position accordant dessus.
 
@@ -1116,34 +1227,35 @@ faux, et l'erreur mérite d'être expliquée** : la quadrature est réelle,
 mais elle porte sur le *temps* --- à porte-à-faux fixé, $\dot\theta(t)$
 est bien maximal quand $\theta(t)$ passe par zéro. Elle ne dit rien du
 balayage en *position*, qui change à la fois l'amplitude et la phase du
-système. Le balayage le montre : $\dot\theta$ culmine vers $115$ mm
-quand $\theta$ ne s'annule qu'à $147$ mm. C'était une conflation entre
+système. Le balayage le montre : $\dot\theta$ culmine vers $100$ mm
+quand $\theta$ ne s'annule qu'à $137$ mm. C'était une conflation entre
 deux quadratures, l'une temporelle et vraie, l'autre positionnelle et
 fausse --- et c'est elle qui faisait croire que régler sur le chiffre
 revenait à régler sur le nœud. Tant que l'excitation était supposée
 identique à chaque coup, l'écart restait sans conséquence visible ; dès
 lors qu'elle varie (point 12), il se paie, la sensibilité à cette
 variabilité étant proportionnelle à l'angle *absolu* $\theta(t_b)$. La
-cible dérivée vaut $6{,}88$ MOA/ms et $\dot\theta$ culmine à $6{,}39$ :
+cible dérivée vaut $6{,}88$ MOA/ms et $\dot\theta$ culmine à $6{,}52$ :
 elle n'est atteignable à *aucun* réglage, de sorte que  au plus proche 
-retombe sur le *maximum* de $\dot\theta$ --- $115$ mm à 100 g, $65$ mm à
+retombe sur le *maximum* de $\dot\theta$ --- $100$ mm à 100 g, $50$ mm à
 200 g --- qui n'est pas le nœud. Le simulateur de variabilité
-(`variability.jl`) chiffre l'écart à un **facteur 2,5** à 100 g et
-**2,3** à 200 g sur la dispersion prédite ($0{,}94$ contre $0{,}38$ mm
-d'écart-type à 50 m à 100 g ; $0{,}77$ contre $0{,}34$ mm à 200 g, dont
-le minimum est à $85$ mm), le minimum de dispersion se trouvant à 100 g
-vers $\sim 140$ mm (fourchette et non cote : la position du nœud dépend
-de l'inertie propre du tuner, donc de son architecture --- le modèle
-décrit ici un ensemble tube à paroi mince, dont le rayon de giration
-découle de la masse installée, soit $\sim 2{,}8$ cm à 100 g et
-$\sim 5{,}0$ cm à 200 g). Cette cote a déjà bougé plusieurs fois : une
-version antérieure annonçait $110$ mm, l'inertie du tuner y étant
-traitée comme une constante indépendante de la masse installée. Un tel
+(`variability.jl`) chiffre l'écart à un **facteur 2,5** aux deux masses
+sur la dispersion prédite ($1{,}10$ contre $0{,}43$ mm d'écart-type à
+50 m à 100 g ; $0{,}94$ contre $0{,}38$ mm à 200 g, dont le minimum est
+à $75$ mm), le minimum de dispersion se trouvant à 100 g vers
+$\sim 130$ mm (fourchette et non cote : la position du nœud dépend de
+l'inertie propre du tuner, donc de son architecture --- le modèle décrit
+ici un ensemble tube à paroi mince, dont le rayon de giration découle de
+la masse installée, soit $\sim 2{,}8$ cm à 100 g et $\sim 5{,}0$ cm à
+200 g). Cette cote a déjà bougé plusieurs fois : une version antérieure
+annonçait $110$ mm, l'inertie du tuner y étant traitée comme une
+constante indépendante de la masse installée ; elle était de $140$ mm
+sous la poutre d'Euler--Bernoulli, jusqu'au 10 décembre 2026. Un tel
 porte-à-faux n'est réalisable qu'avec l'architecture à tube
 (Starik/Centra, tubes de 19 à 36 cm), non avec un corps vissé ; la
 flèche statique ajoutée est négligeable (quelques centièmes de
 millimètre). En revanche **la liaison ne peut plus être tenue pour
-rigide** : l'ensemble tube résonne entre $0{,}7$ et $1{,}8$ kHz pour 100
+rigide** : l'ensemble tube résonne entre $0{,}7$ et $1{,}6$ kHz pour 100
 à 200 g portés à 10 à 15 cm sur un tube acier (`flexible_tube.jl`), bien
 au-dessus du mode fondamental ($35$ Hz) --- ce dont une version
 antérieure concluait à la rigidité --- mais *dans* la bande des modes 3
@@ -1187,9 +1299,9 @@ fondamental passe de 39,9 à 30,1 Hz ; mais la balle n'en voit qu'un
 dixième de cycle, et ce décalage ne déplace sa phase de sortie que de
 quelques centièmes de cycle. Ce sont les modes 3 et 4, vus une à trois
 fois avant la sortie, que le tuner accorde : la masse les abaisse de
-$36$ et $38\,\%$ sur la même plage, et toute la course d'un tuner de
-100 g (0 à 200 mm) de $29$ et $26\,\%$, assez pour reculer leur phase de
-sortie d'un demi-cycle et de $0{,}84$ cycle
+$35$ et $37\,\%$ sur la même plage, et toute la course d'un tuner de
+100 g (0 à 200 mm) de $29$ et $25\,\%$, assez pour reculer leur phase de
+sortie d'un demi-cycle et de $0{,}81$ cycle
 (section [4.3](#sec:decomposition){reference-type="ref"
 reference="sec:decomposition"}).
 
@@ -1234,14 +1346,16 @@ reference="sec:decomposition"}). Deux conséquences. D'abord, le réglage
 est sensible à tout ce qui déplace leurs fréquences : le lot de
 munitions (point 3), l'échauffement du canon (pour $+30$ à
 $+60\,^\circ$C, $0{,}5$ à $1{,}1\,\%$ de fréquence, et un optimum qui se
-rapproche de la bouche de 4 à 8,5 mm à 100 g), la théorie de poutre
-elle-même (une dizaine à une quinzaine de millimètres,
+rapproche de la bouche de 4 à 8 mm à 100 g), la théorie de poutre
+elle-même (une dizaine à une quinzaine de millimètres entre
+Euler--Bernoulli et Timoshenko,
 section [3](#sec:math){reference-type="ref" reference="sec:math"}).
 Ensuite, le modèle suppose les modes 5 et au-delà amortis au point de ne
 presque rien apporter ; s'ils l'étaient moins, ils participeraient à
-l'accord, et les plages de réglage utiles se resserreraient (à $5$ mm au
-plus si $\zeta = 1\,\%$ sur les modes 5 à 7, contre une quarantaine de
-millimètres). Seule une mesure d'amortissement peut trancher.
+l'accord, et les plages de réglage utiles se resserreraient (à $15$ mm
+au plus si $\zeta = 1\,\%$ sur les modes 5 à 7 --- $5$ mm sous
+Euler--Bernoulli ---, contre une quarantaine de millimètres). Seule une
+mesure d'amortissement peut trancher.
 
 #### 6. Domaine de validité : centerfire *vs* rimfire.
 
@@ -1276,22 +1390,22 @@ reference="sec:validation_num"}) reste la référence pour le rimfire.
 #### 7. Un modèle planaire : vibration verticale seulement.
 
 Une seconde réserve d'honnêteté porte sur la dimensionnalité du modèle.
-Tout le développement précédent est *planaire* : la poutre
-d'Euler-Bernoulli [\[eq:EB\]](#eq:EB){reference-type="eqref"
-reference="eq:EB"} n'est résolue que dans un seul plan et ne décrit que
-la composante *verticale* de l'oscillation de bouche. Rien n'oblige
-pourtant le canon à ne vibrer que verticalement : en réalité la bouche
-décrit une *orbite bidimensionnelle* (un « whip » elliptique), et sa
-composante horizontale --- déjà signalée comme non compensée au point 4
---- n'est corrigée par aucun mécanisme de compensation positive. Elle
-s'ajoute en dispersion résiduelle et fixe un plancher à la précision
-atteignable. Si le modèle vertical reste néanmoins pertinent au premier
-ordre, c'est que *deux effets brisent la symétrie* et privilégient le
-plan vertical : la *gravité*, qui impose une flèche statique et oriente
-le mode dominant ; et la *géométrie du recul*, dont le couple de
-relèvement (âme au-dessus du centre de gravité,
-section [1](#sec:intro){reference-type="ref" reference="sec:intro"}) est
-essentiellement vertical. Surtout, la compensation positive
+Tout le développement précédent est *planaire* : la poutre de Timoshenko
+[\[eq:timo\]](#eq:timo){reference-type="eqref" reference="eq:timo"}
+n'est résolue que dans un seul plan et ne décrit que la composante
+*verticale* de l'oscillation de bouche. Rien n'oblige pourtant le canon
+à ne vibrer que verticalement : en réalité la bouche décrit une *orbite
+bidimensionnelle* (un « whip » elliptique), et sa composante horizontale
+--- déjà signalée comme non compensée au point 4 --- n'est corrigée par
+aucun mécanisme de compensation positive. Elle s'ajoute en dispersion
+résiduelle et fixe un plancher à la précision atteignable. Si le modèle
+vertical reste néanmoins pertinent au premier ordre, c'est que *deux
+effets brisent la symétrie* et privilégient le plan vertical : la
+*gravité*, qui impose une flèche statique et oriente le mode dominant ;
+et la *géométrie du recul*, dont le couple de relèvement (âme au-dessus
+du centre de gravité, section [1](#sec:intro){reference-type="ref"
+reference="sec:intro"}) est essentiellement vertical. Surtout, la
+compensation positive
 [\[eq:compensation\]](#eq:compensation){reference-type="eqref"
 reference="eq:compensation"} n'exige pas que la vibration soit
 *purement* verticale : il suffit que la composante verticale de l'angle
@@ -1400,12 +1514,13 @@ de tenue.
 #### 11. Une recréation infructueuse de l'étude de Harral.
 
 L'analyse du point 9 a été rejouée dans le cadre MEF de ce document ---
-poutre d'Euler-Bernoulli à *section variable* reproduisant le contour
-*reverse taper* d'Esten, réponse transitoire Newmark-$\beta$, puis la
-formule de point d'impact de Harral (projection de bouche $+$ vitesse
-verticale $\times$ temps de vol $-$ chute). La recréation *échoue*, et
-le diagnostic éclaire les limites du modèle encastré. Trois causes ont
-été identifiées, dont deux corrigées.
+poutre de Timoshenko (d'Euler--Bernoulli jusqu'au 10 décembre 2026) à
+*section variable* reproduisant le contour *reverse taper* d'Esten,
+réponse transitoire Newmark-$\beta$, puis la formule de point d'impact
+de Harral (projection de bouche $+$ vitesse verticale $\times$ temps de
+vol $-$ chute). La recréation *échoue*, et le diagnostic éclaire les
+limites du modèle encastré. Trois causes ont été identifiées, dont deux
+corrigées.
 
 *(i) La projection de bouche de Harral n'est pas de la vibration, mais
 de la flèche statique* (corrigé). Sa page l'indique explicitement :
@@ -1415,7 +1530,7 @@ poids croissant du tuner, avant même le départ du coup. Le script
 n'appliquait initialement aucune gravité ; il applique désormais le
 poids propre du canon et du tuner et démarre à l'équilibre statique
 $\mathbf{U}_0 = \mathbf{K}_a^{-1}\mathbf{F}_\text{grav}$, donnant
-$-1{,}13 / -1{,}41 / -1{,}61 / -2{,}02''$ contre
+$-1{,}11 / -1{,}39 / -1{,}59 / -1{,}99''$ contre
 $-1{,}32 / -1{,}72 / -1{,}96 / -2{,}42''$ chez Harral : même tendance et
 même ordre de grandeur *sans aucun calage*, l'écart résiduel
 correspondant à la crosse, que Harral modélise et que ce script ignore.
@@ -1453,7 +1568,7 @@ la balistique interne corrigée (profil « burnout » alors en vigueur,
 $t_b = 2{,}69$ ms ; la conclusion est insensible au passage ultérieur à
 la balistique couplée), l'inversion disparaît et la dispersion se
 resserre autour de la valeur *non compensée* ---
-$0{,}159 / 0{,}168 / 0{,}170 / 0{,}169''$ pour les quatre masses, toutes
+$0{,}161 / 0{,}169 / 0{,}170 / 0{,}169''$ pour les quatre masses, toutes
 voisines de $0{,}173''$, sans trace de la structure de Harral. Le
 système étant linéaire, ce résultat était prévisible : ce qui manque
 n'est pas un facteur d'échelle mais la *rotation de corps rigide* du
@@ -1515,9 +1630,10 @@ procède la mise en garde du point 9, et le rôle des modes 3 et 4 dans
 l'accord, qui dépend d'un amortissement non mesuré (point 5) ; *en
 échec* --- la recréation ci-dessus, faute de rotation d'ensemble ; *hors
 modèle* --- la vibration horizontale (point 7), l'excitation rimfire
-au-delà du seul moment de recul (point 6), la variabilité de cette
-excitation d'un coup à l'autre, mesurée à $\pm 30\,\%$ (point 12), et le
-cisaillement de la poutre, que la théorie d'Euler--Bernoulli néglige
+au-delà du seul moment de recul (point 6), et la variabilité de cette
+excitation d'un coup à l'autre, mesurée à $\pm 30\,\%$ (point 12). Le
+cisaillement de la poutre, que la théorie d'Euler--Bernoulli négligeait,
+est pris en compte depuis le 10 décembre 2026
 (section [3](#sec:math){reference-type="ref" reference="sec:math"}).
 
 # Cas de l'arme à air précomprimée (PCP) {#sec:pcp}
@@ -1605,9 +1721,9 @@ plage réaliste. Comme en .22 LR
 (section [5.6](#sec:position){reference-type="ref"
 reference="sec:position"}), le réglage effectif est la *position* : à
 masse fixe, $\dot\theta(t_b)$ traverse zéro à un porte-à-faux précis ---
-vers 63 mm pour 70 g, avec un optimum large ($\sim 18$ mm). La masse
+vers 54 mm pour 70 g, avec un optimum large ($\sim 14$ mm). La masse
 déplace ce sweet spot le long de la course suivant une courbe d'accord
-régulière (89 mm à 40 g, 63 mm à 70 g, 44 mm à 100 g) : plus le poids
+régulière (81 mm à 40 g, 54 mm à 70 g, 30 mm à 100 g) : plus le poids
 est lourd, plus le sweet spot se rapproche de la bouche.
 
 ![Courbe d'accord d'un tuner PCP .22 : porte-à-faux du sweet spot
@@ -1638,6 +1754,19 @@ S. S. Rao, *Mechanical Vibrations*, Pearson, 2017.
 L. Meirovitch, *Elements of Vibration Analysis*, McGraw-Hill, 1986.
 
 K.-J. Bathe, *Finite Element Procedures*, 2nd ed., Prentice Hall, 2014.
+
+S. P. Timoshenko, *On the Correction for Shear of the Differential
+Equation for Transverse Vibrations of Prismatic Bars*, Philosophical
+Magazine, Series 6, 41(245), pp. 744--746, 1921.
+
+G. R. Cowper, *The Shear Coefficient in Timoshenko's Beam Theory*,
+Journal of Applied Mechanics, 33(2), pp. 335--340, 1966.
+
+J. S. Przemieniecki, *Theory of Matrix Structural Analysis*,
+McGraw-Hill, 1968.
+
+Z. Friedman and J. B. Kosmatka, *An Improved Two-Node Timoshenko Beam
+Finite Element*, Computers & Structures, 47(3), pp. 473--481, 1993.
 
 D. Carlucci and S. Jacobson, *Ballistics: Theory and Design of Guns and
 Ammunition*, 3rd ed., CRC Press, 2018.

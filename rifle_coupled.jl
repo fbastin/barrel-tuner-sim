@@ -11,7 +11,7 @@
 #     ni appuis.
 #
 # `free_boundary.jl` a montré que libérer la culasse ne suffit pas (θ̇ à la
-# sortie ≈ −0,18 MOA/ms contre −9,4 mesurés) et a désigné la crosse et les
+# sortie ≈ −0,16 MOA/ms contre −9,4 mesurés ; −0,18 sous Euler-Bernoulli) et a désigné la crosse et les
 # appuis comme les suspects restants : le modèle d'arme entière atteint un pic
 # dix fois supérieur. Ce script joint les deux moitiés et mesure ce qu'on y gagne.
 #
@@ -149,16 +149,21 @@ function main()
     @printf("    DÉBATTEMENT dû au tuner : %.2f MOA/ms contre 15,4 mesurés\n\n",
             abs(b.swing))
 
+    # Lecture écrite d'après le balayage des 36 géométries ci-dessus, refait le
+    # 2026-12-10 sous la poutre de Timoshenko : canon nu de −7,8 à +4,1, débattement
+    # 0 → 200 g au plus 7,3, pic jusqu'à 11. Sous Euler-Bernoulli, la lecture disait
+    # « pic ~7 », « canon nu à −9,8 » pour une config isolée, « plafonne vers 5,4 »
+    # et « facteur ~3 ».
     println("-"^78)
     println("LECTURE")
     println("-"^78)
     println("L'amplitude n'est plus le problème. Avec la crosse, les appuis et la")
-    println("balistique couplée, le pic de |θ̇| atteint ~7 MOA/ms contre 9,4 mesurés,")
-    println("et une config isolée reproduit même le canon nu à -9,8 (Kolbe -9,4).")
+    println("balistique couplée, le pic de |θ̇| atteint ~9 MOA/ms contre 9,4 mesurés,")
+    println("et le canon nu descend jusqu'à -7,8 sur la grille (Kolbe -9,4).")
     println()
     println("Ce qui manque est l'AUTORITÉ DU TUNER. Kolbe fait passer θ̇ de -9,4 à")
-    println("+6,0, soit 15,4 MOA/ms de débattement ; le modèle plafonne vers 5,4,")
-    println("quelle que soit la config balayée. Facteur ~3 — et c'est désormais le")
+    println("+6,0, soit 15,4 MOA/ms de débattement ; le modèle plafonne vers 7,3,")
+    println("quelle que soit la config balayée. Facteur ~2 — et c'est désormais le")
     println("seul écart structurel, contre un facteur 100 il y a trois versions.")
     println()
     println("Kolbe (mesuré, capteur d'angle) : canon nu -9,4 / 200 g +6,0 MOA/ms")

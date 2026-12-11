@@ -21,7 +21,8 @@
 #
 #   1. STRUCTURE  — fusil entier sur deux sacs à contact unilatéral (crosse,
 #      canon, avant-bras). Seule configuration atteignant l'ordre de grandeur
-#      de Kolbe : pic |θ̇| ≈ 7 contre 9,4 mesurés (free_boundary.jl a montré
+#      de Kolbe : pic |θ̇| ≈ 9 contre 9,4 mesurés (≈ 7 sous la poutre
+#      d'Euler-Bernoulli, jusqu'au 2026-12-10 ; free_boundary.jl a montré
 #      qu'un canon libre mais sans crosse plafonne à 0,5).
 #   2. EXCITATION — balistique intérieure couplée : la cinématique est intégrée
 #      depuis la pression, donc ∫p·A dt = m_eff·v exact par construction. Le
@@ -37,7 +38,8 @@
 # QUANTIFIE PAS la de-autorité du tube : à géométrie FIGÉE, l'ordre rigide/tube
 # n'est pas robuste et peut s'inverser (c'est le piège récurrent du dossier). La
 # de-autorité chiffrée vient du BALAYAGE de géométrie de `sensitivity_coupled.jl`
-# (au meilleur cas θ̇max 8,7 rigide → 6,1 tube), pas d'un tir unique.
+# (au meilleur cas θ̇max 8,4 rigide → 5,1 tube ; 8,7 → 6,1 sous Euler-Bernoulli),
+# pas d'un tir unique.
 #
 # CE QUI N'EST TOUJOURS PAS DANS LE CADRE, et qu'il faut avoir en tête :
 #   • le mouvement est PLANAIRE (vertical seul) ; la bouche décrit en réalité
@@ -150,7 +152,7 @@ function main()
     println("  rigide/tube n'est pas robuste — il peut même s'inverser, comme ici. C'est")
     println("  précisément le piège que le dossier documente. La de-autorité du tube est")
     println("  établie sur le BALAYAGE de géométrie (sensitivity_coupled.jl) : au meilleur")
-    println("  cas, θ̇max passe de 8,7 (rigide) à 6,1 (tube). Ce cadre-ci DÉMONTRE que les")
+    println("  cas, θ̇max passe de 8,4 (rigide) à 5,1 (tube). Ce cadre-ci DÉMONTRE que les")
     println("  trois pièces tournent ensemble ; il ne QUANTIFIE pas, une seule config ne le")
     println("  permet pas.")
     println("-"^78)

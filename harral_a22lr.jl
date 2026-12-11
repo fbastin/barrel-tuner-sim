@@ -3,7 +3,7 @@
 # « 22 Long Rifle Barrel Tuner Analysis -- FEA Dynamic Analysis »
 #
 # On reproduit la MÉTHODE de Harral dans notre propre cadre MEF :
-#   1. Poutre d'Euler-Bernoulli à SECTION VARIABLE = le canon reverse-taper
+#   1. Poutre de Timoshenko (Euler-Bernoulli jusqu'au 2026-12-10) à SECTION VARIABLE = le canon reverse-taper
 #      d'« Esten » (contour donné par la page varmintal).
 #   2. Réponse transitoire (Newmark-β) au moment de recul + poids du projectile.
 #   3. À l'instant de sortie t_b (propre à chaque vitesse), on lit :
@@ -56,6 +56,7 @@
 
 using LinearAlgebra
 using Printf
+include(joinpath(@__DIR__, "beam_element.jl"))
 
 const PLOTS_AVAILABLE = try
     using Plots; true
@@ -120,21 +121,28 @@ function element_section(e)
 end
 
 # -----------------------------------------------------------------------------
-# 3. MATRICES ÉLÉMENTAIRES (Euler-Bernoulli, Hermite cubique)
+# 3. MATRICES ÉLÉMENTAIRES
 # -----------------------------------------------------------------------------
-function element_matrices(L_e, EI, ρA)
-    Ke = (EI / L_e^3) * [
-        12.0     6*L_e       -12.0    6*L_e   ;
-        6*L_e    4*L_e^2     -6*L_e   2*L_e^2 ;
-       -12.0    -6*L_e        12.0   -6*L_e   ;
-        6*L_e    2*L_e^2     -6*L_e   4*L_e^2 ]
-    Me = (ρA * L_e / 420.0) * [
-        156.0    22*L_e       54.0   -13*L_e   ;
-        22*L_e   4*L_e^2      13*L_e  -3*L_e^2 ;
-        54.0     13*L_e      156.0   -22*L_e   ;
-       -13*L_e  -3*L_e^2     -22*L_e   4*L_e^2 ]
-    return Ke, Me
+# Canon (et tube du tuner, harral_rifle_sweep.jl) en poutre de Timoshenko depuis
+# le 2026-12-10, comme simulation.jl (cf. beam_element.jl) ; Euler-Bernoulli
+# auparavant. La crosse, poutre équivalente sans section définie, reste en
+# Euler-Bernoulli : element_matrices. BEAM_THEORY[] = :euler_bernoulli rétablit
+# l'ancienne poutre pour le canon et le tube, pour comparer.
+const BEAM_THEORY = Ref(:timoshenko)
+const NU_STEEL    = 0.3
+timoshenko() = BEAM_THEORY[] === :timoshenko
+
+function barrel_section(D)
+    s = section_props(E, ρ_steel, D, D_bore; ν = NU_STEEL)
+    return timoshenko() ? s : (; s..., κGA = Inf, ρI = 0.0)
 end
+function barrel_element_at(Le, D)
+    s = barrel_section(D)
+    return beam_element(Le, s.EI, s.ρA; κGA = s.κGA, ρI = s.ρI)
+end
+barrel_phi_at(Le, D) = (s = barrel_section(D); shear_phi(Le, s.EI, s.κGA))
+
+element_matrices(L_e, EI, ρA) = beam_element(L_e, EI, ρA)     # Euler-Bernoulli
 
 # -----------------------------------------------------------------------------
 # 4. INERTIE DU TUNER (cylindre annulaire acier serré sur la bouche)
@@ -171,8 +179,7 @@ function build_system(m_tuner)
     K = zeros(ndof, ndof)
     M = zeros(ndof, ndof)
     for e in 1:N_elements
-        A, I = element_section(e)
-        Ke, Me = element_matrices(L_e, E * I, ρ_steel * A)
+        Ke, Me = barrel_element_at(L_e, D_out_of_x((e - 0.5) * L_e))
         idx = (2*e - 1):(2*e + 2)
         @views K[idx, idx] .+= Ke
         @views M[idx, idx] .+= Me
@@ -258,7 +265,7 @@ function consistent_point_load(F, x, ndof_a)
     (x <= 0 || x >= L) && return zeros(ndof_a)
     e = clamp(Int(floor(x / L_e)) + 1, 1, N_elements)
     ξ = (x - (e-1)*L_e) / L_e
-    Ns = (1 - 3ξ^2 + 2ξ^3, L_e*(ξ - 2ξ^2 + ξ^3), 3ξ^2 - 2ξ^3, L_e*(-ξ^2 + ξ^3))
+    Ns = shape_w(ξ, L_e, barrel_phi_at(L_e, D_out_of_x((e - 0.5) * L_e)))
     Fa = zeros(ndof_a)
     for (k, idx_g) in enumerate((2*e-1, 2*e, 2*e+1, 2*e+2))
         ia = idx_g - 2
@@ -268,7 +275,8 @@ function consistent_point_load(F, x, ndof_a)
 end
 
 # Précharge de gravité : poids propre du canon (charge répartie cohérente sur
-# chaque élément) + poids du tuner (charge ponctuelle au nœud de bouche).
+# chaque élément, la même sous Timoshenko que sous Euler-Bernoulli) + poids du
+# tuner (charge ponctuelle au nœud de bouche).
 # Constante dans le temps ⇒ calculée une fois, réutilisée à chaque pas.
 function gravity_force(m_tuner, ndof_a)
     F = zeros(ndof_a)

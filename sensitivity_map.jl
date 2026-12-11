@@ -22,17 +22,25 @@
 # oui/non perd toute l'information.
 #
 # -----------------------------------------------------------------------------
-# RÉSULTAT (2026-07-20). Bras de levier REQUIS, en multiples de la cote physique
-# de Vaughn (~10,5 mm), seule valeur adossée à une mesure :
+# RÉSULTAT (2026-07-20, recalculé le 2026-12-10 sous la poutre de Timoshenko).
+# Bras de levier REQUIS, en multiples de la cote physique de Vaughn (~10,5 mm),
+# seule valeur adossée à une mesure :
 #
 #            ζ=0,5%   ζ=1%    ζ=1,5%   ζ=2%    ζ=3%
+#   610 mm    5,9×    7,6×     9,1×   10,6×   13,3×
+#   660 mm    4,3×    6,3×     8,4×   10,3×   13,0×
+#   711 mm    3,8×    5,5×     7,8×   10,3×   14,0×
+#   762 mm    3,4×    5,0×     7,3×    9,7×   14,3×
+#
+# Sous la poutre d'Euler-Bernoulli (table publiée jusqu'au 2026-12-10) :
 #   610 mm    7,5×    8,1×     9,3×   10,6×   13,4×
-#   660 mm    4,5×    6,4×     8,3×    9,9×   12,6×
-#   711 mm    3,6×    5,5×     7,7×    9,9×   13,4×
+#   660 mm    4,4×    6,4×     8,2×    9,9×   12,6×   (la table portait 4,5 et
+#   711 mm    3,6×    5,5×     7,7×    9,9×   13,4×    8,3, d'un état antérieur)
 #   762 mm    3,4×    4,9×     7,1×    9,4×   13,8×
 #
 # LE RÉSULTAT EST UN PLANCHER, ET IL EST ROBUSTE. Sur TOUT le domaine plausible,
-# le modèle exige entre 3,4× et 13,8× le bras de levier physique. Il n'existe
+# le modèle exige entre 3,4× et 14,3× le bras de levier physique (3,4× et 13,8×
+# sous Euler-Bernoulli). Il n'existe
 # AUCUNE combinaison (L, ζ) où la compensation soit atteinte avec une excitation
 # physiquement défendable. Ce n'est donc pas une question de réglage : c'est un
 # MÉCANISME D'EXCITATION QUI MANQUE — très probablement la rotation de corps
@@ -48,15 +56,16 @@
 # La seconde formulation est la bonne, et c'est la seule à publier.
 #
 # EFFET DE ζ CONTRE EFFET DE L. ζ domine : à L fixé, passer de 0,5 % à 3 %
-# multiplie l'exigence par 3,5 à 4. L aide, mais deux fois moins (facteur ~2,2 à
-# ζ faible) — et son bénéfice S'ÉVANOUIT à fort amortissement (140 mm à 610 contre
-# 145 à 762 pour ζ = 3 % : l'ordre s'inverse). Conséquence pratique : mesurer ζ
+# multiplie l'exigence par 2,3 à 4,2 selon la longueur. L aide, mais moins
+# (facteur ~1,7 de 610 à 762 mm à ζ faible ; ~2,2 sous Euler-Bernoulli) — et son
+# bénéfice S'ÉVANOUIT à fort amortissement (140 mm à 610 contre 150 à 762 pour
+# ζ = 3 % : l'ordre s'inverse). Conséquence pratique : mesurer ζ
 # prime sur trancher L, et trancher L à ζ inconnu ne règle rien.
 #
 # ATTENTION AUX COTES PUBLIÉES. Le porte-à-faux optimal se déplace énormément
-# avec L : 170 mm à 610, 110 à 660, 70 à 711, 40 à 762 (tuner de 100 g). Toute
-# republication de cotes suppose L tranché — et ζ, qui les déplace aussi de
-# 10 à 30 mm.
+# avec L : 150 mm à 610, 90 à 660, 60 à 711, 40 à 762 (tuner de 100 g, ζ = 0,5 % ;
+# 170, 110, 70 et 40 mm sous Euler-Bernoulli). Toute republication de cotes
+# suppose L tranché — et ζ, qui les déplace aussi, de 20 à 50 mm.
 #
 # Usage :  julia sensitivity_map.jl
 # =============================================================================

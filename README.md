@@ -4,8 +4,10 @@ Simulation par éléments finis des **vibrations transversales d'un canon de
 carabine**, et analyse de la **compensation positive** et de l'accord par
 *tuner* (masse de bouche).
 
-Modèle : poutre d'Euler–Bernoulli (éléments d'Hermite cubiques, 2 d.d.l. par
-nœud), intégration temporelle de Newmark-β, excitation par le moment de recul
+Modèle : poutre de Timoshenko (cisaillement et inertie de rotation de la
+section ; élément à interpolation interdépendante, 2 d.d.l. par nœud,
+`beam_element.jl` ; poutre d'Euler–Bernoulli jusqu'au 2026-12-10),
+intégration temporelle de Newmark-β, excitation par le moment de recul
 et par la charge mobile du projectile. Le mécanisme physique suit
 G. Kolbe : les vibrations naissent du **recul, qui fait pivoter l'arme autour
 de son centre de gravité** et imprime un moment à la culasse.
@@ -15,6 +17,8 @@ de son centre de gravité** et imprime un moment à la culasse.
 | Fichier | Rôle |
 | --- | --- |
 | `simulation.jl` | Simulation principale : modes propres, tir nominal, balayage de masse de tuner. Produit les figures `plot_*.png`. |
+| `beam_element.jl` | Élément de poutre de Timoshenko en forme fermée (raideur, masse, fonctions de forme), commun aux scripts ; à cisaillement nul, l'élément d'Hermite d'Euler–Bernoulli. |
+| `timoshenko_check.jl` | Contrôle de l'élément, et écart entre les poutres de Timoshenko et d'Euler–Bernoulli sur les fréquences, θ̇(t_b) et les balayages. |
 | `harral_a22lr.jl` | Recréation de l'analyse FEA de A. Harral (canon *reverse taper* .22 LR d'« Esten »), à section variable, culasse encastrée. |
 | `harral_rifle_sweep.jl` | Modèle du **fusil entier libre** sur deux sacs (canon + boîte + crosse + avant-bras), appuis unilatéraux, balayage géométrique. |
 | `kolbe_validation.jl` | Validation de la chaîne cinématique de Kolbe (chute naturelle, sensibilité du temps de sortie, taux d'accord de 6,0 MOA/ms à 50 m). |

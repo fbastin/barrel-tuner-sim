@@ -148,7 +148,8 @@ println()
 # Les libellés servent de clés plus bas : on les nomme une seule fois.
 # Réglage de référence : l'optimum COURANT du modèle, non une cote figée.
 # Il a bougé plusieurs fois (100 → 110 → 135 mm) au fil des révisions du
-# 2026-07-19 ; le coder en dur laissait ce script décrire un réglage périmé.
+# 2026-07-19, puis 115 mm, et 100 mm depuis le passage à la poutre de Timoshenko
+# (2026-12-10) ; le coder en dur laissait ce script décrire un réglage périmé.
 const M_DOC = 0.100
 # Le critère « au plus proche de θ̇ = 6,0 » appliqué au balayage. Rendu FONCTION
 # de la masse : la cote du tuner 200 g était restée un littéral en dur (0.085)

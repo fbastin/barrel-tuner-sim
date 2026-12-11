@@ -170,6 +170,9 @@ const TUBE_A_R  = π * (TUBE_RO_R^2 - TUBE_RI_R^2)
 const TUBE_I_R  = π/4 * (TUBE_RO_R^4 - TUBE_RI_R^4)
 const TUBE_EI_R   = 70e9   * TUBE_I_R      # aluminium
 const TUBE_RHOA_R = 2700.0 * TUBE_A_R
+# Le tube suit la théorie du canon (Timoshenko depuis le 2026-12-10) : sa paroi
+# mince le rend plus sensible au cisaillement que le canon (κ = 0,53).
+const TUBE_SEC_R  = section_props(70e9, 2700.0, TUBE_OD_R, 2 * TUBE_RI_R; ν = 0.33)
 
 function build_rifle(; m_tuner, x_breech, L_fore, x_rear, EI_stock, k_rest,
                      d_overhang = 0.0, L_tube = 0.0, m_slider = 0.0, d_slider = 0.0)
@@ -185,12 +188,16 @@ function build_rifle(; m_tuner, x_breech, L_fore, x_rear, EI_stock, k_rest,
             A = π/4  * (D^2 - D_bore^2)
             I = π/64 * (D^4 - D_bore^4)
             EI, ρA = E * I, ρ_steel * A
+            Ke, Me = barrel_element_at(le, D)
         elseif kind === :tube
             EI, ρA = TUBE_EI_R, TUBE_RHOA_R
+            Ke, Me = timoshenko() ?
+                beam_element(le, EI, ρA; κGA = TUBE_SEC_R.κGA, ρI = TUBE_SEC_R.ρI) :
+                element_matrices(le, EI, ρA)
         else
             EI, ρA = EI_stock, ρA_stock
+            Ke, Me = element_matrices(le, EI, ρA)     # crosse : Euler-Bernoulli
         end
-        Ke, Me = element_matrices(le, EI, ρA)
         idx = collect(dofs_of(n1, n2))
         @views K[idx, idx] .+= Ke
         @views M[idx, idx] .+= Me
@@ -315,7 +322,7 @@ function point_load_barrel(Fval, x_global, T, x_breech, nd)
     n1 = (k == 1) ? T.i_breech : T.i_breech + k - 1
     n2 = T.i_breech + k
     ξ  = (s - (k-1)*le) / le
-    Ns = (1 - 3ξ^2 + 2ξ^3, le*(ξ - 2ξ^2 + ξ^3), 3ξ^2 - 2ξ^3, le*(-ξ^2 + ξ^3))
+    Ns = shape_w(ξ, le, barrel_phi_at(le, D_out_of_x((k - 0.5) * le)))
     F = zeros(nd)
     for (j, d) in enumerate(dofs_of(n1, n2))
         F[d] += Fval * Ns[j]
