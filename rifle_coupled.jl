@@ -99,7 +99,7 @@ function main()
     @printf("\nBalistique injectée : t_b = %.3f ms, v = %.1f m/s, pic = %.1f MPa\n",
             bal.t_b * 1e3, bal.v_b, bal.p_peak / 1e6)
     @printf("Cinématique burnout locale (pour mémoire) : t_b = %.3f ms\n\n",
-            exit_time(V0_C) * 1e3)
+            exit_time_gabarit(V0_C) * 1e3)
 
     for (lbl, kw) in (("EXCITATION ANCIENNE (gabarit rééchelonné + burnout)", ()),
                       ("EXCITATION COUPLÉE (pression et cinématique intégrées)",

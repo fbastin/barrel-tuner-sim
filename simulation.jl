@@ -608,10 +608,11 @@ end
 # si le modèle retrouve le τ_v mesuré — auparavant invisible, la cible étant figée
 # sur la cinématique de Kolbe pendant que θ̇ sortait de celle du modèle.
 #
-# ATTENTION à ne pas lire l'écart comme une erreur du modèle : la cible varie de
-# 7,42 (610 mm) à 6,00 MOA/ms (762 mm) par le seul effet de la longueur de canon.
-# L'écart mesure donc AUSSI la différence de longueur avec le banc de Kolbe, qui
-# n'est pas documentée. Cf. le bloc « CHIFFRES CORRIGÉS » du §6.
+# La cible varie de 7,42 (610 mm) à 6,00 MOA/ms (762 mm) par le seul effet de la
+# longueur de canon. Le banc de Kolbe avait la longueur du modèle (26 pouces) :
+# à longueur égale, l'écart est bien celui du modèle. Ce bloc affirmait à tort,
+# jusqu'au 2026-12-12, que cette longueur n'était pas documentée. Cf. le bloc
+# « CHIFFRES » du §6.
 # -----------------------------------------------------------------------------
 θdot_target_MOAms(τ_v) = g_accel * D_target / (v_muzzle^3 * τ_v) * RAD_TO_MOA / 1000
 

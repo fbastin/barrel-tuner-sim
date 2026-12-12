@@ -55,10 +55,40 @@
 # Usage :  julia harral_rifle_sweep.jl
 # =============================================================================
 
-include(joinpath(@__DIR__, "harral_a22lr.jl"))   # géométrie canon, pression,
-                                                 # Newmark, POI, exit_time…
+include(joinpath(@__DIR__, "harral_a22lr.jl"))   # géométrie canon, Newmark,
+                                                 # POI, balistique couplée…
 using Printf
 using LinearAlgebra
+
+# -----------------------------------------------------------------------------
+# EXCITATION PAR DÉFAUT : L'ANCIEN GABARIT, CONSERVÉ ICI À L'IDENTIQUE
+#
+# harral_a22lr.jl est passé le 2026-12-12 à la balistique intérieure couplée.
+# Ce script-ci employait par défaut ce qu'il y trouvait alors : un gabarit de
+# pression (pic de 200 MPa à 0,3 ms, rééchelonné plus bas sur l'impulsion de
+# recul) et une cinématique « burnout » (accélération constante sur 35 % du
+# canon, t_b = 1,35·L/v). Les deux sont recopiés ici sous des noms explicites,
+# pour que ses résultats — et ceux de kolbe_amplitude.jl — ne changent pas en
+# silence. La balistique couplée s'injecte par p_of_t / x_of_t / t_b_override
+# (voir rifle_coupled.jl) ; bore_kinematics(v) de harral_a22lr.jl la fournit.
+# -----------------------------------------------------------------------------
+const p_max   = 200e6          # pic du gabarit (Pa)
+const t_peak  = 0.30e-3        # instant du pic du gabarit (s)
+const α_press = 2.0
+
+chamber_pressure(t) = (t <= 0 || t >= 6*t_peak) ? 0.0 :
+    p_max * (t/t_peak)^α_press * exp(α_press*(1 - t/t_peak))
+
+const PHI_BURN_GABARIT = 0.35  # fraction de canon en phase d'accélération
+
+exit_time_gabarit(v_muzzle) = (1 + PHI_BURN_GABARIT) * L / v_muzzle
+
+function projectile_pos_gabarit(v_muzzle)
+    x_bo  = PHI_BURN_GABARIT * L
+    a     = v_muzzle^2 / (2 * x_bo)
+    t_acc = v_muzzle / a
+    return t -> t <= 0 ? 0.0 : (t < t_acc ? 0.5 * a * t^2 : x_bo + v_muzzle * (t - t_acc))
+end
 
 # -----------------------------------------------------------------------------
 # Budget de masse (ancrage sur le seul chiffre publié)
@@ -345,7 +375,7 @@ function shoot_rifle(v_muzzle; m_tuner, x_breech, L_fore, x_rear, EI_stock,
                      L_tube = 0.0, m_slider = 0.0, d_slider = 0.0)
     S = build_rifle(; m_tuner, x_breech, L_fore, x_rear, EI_stock, k_rest, d_overhang,
                     L_tube, m_slider, d_slider)
-    xp = x_of_t === nothing ? projectile_pos(v_muzzle) : x_of_t
+    xp = x_of_t === nothing ? projectile_pos_gabarit(v_muzzle) : x_of_t
 
     U_stat, mask0, stable = static_contact(S.K, S.spring_dofs, k_rest, S.Fg; unilateral)
     stable || return nothing                 # l'arme bascule ⇒ config rejetée
@@ -379,7 +409,7 @@ function shoot_rifle(v_muzzle; m_tuner, x_breech, L_fore, x_rear, EI_stock,
                                        F_of_t, t_end, Δt; U0 = U_stat, unilateral)
 
     dm  = 2 * S.T.i_muzzle - 1
-    t_b = t_b_override === nothing ? exit_time(v_muzzle) : t_b_override
+    t_b = t_b_override === nothing ? exit_time_gabarit(v_muzzle) : t_b_override
     ib  = argmin(abs.(ts .- t_b))
     const_MOAms = (180*60/π) * 1e-3        # rad/s → MOA/ms
     if return_state

@@ -870,9 +870,9 @@ cumulés :
     traînée, que celle-ci néglige, ne la change guère à cette vitesse :
     avec le coefficient de traînée de l'Eley Tenex mesuré au
     BRL `\cite{McCoy}`{=latex}, la sensibilité vaut $-0{,}75$ mm/(m/s),
-    environ 2 % de moins, car près de Mach 0,93 la traînée croît assez
-    vite avec la vitesse pour que les balles rapides perdent davantage.
-    Elle varie en revanche comme $1/v_0^3$ : à $v_0 = 308$ m/s, on
+    1,4 % de moins, car près de Mach 0,93 la traînée croît assez vite
+    avec la vitesse pour que les balles rapides perdent davantage. Elle
+    varie en revanche comme $1/v_0^3$ : à $v_0 = 308$ m/s, on
     obtiendrait $-0{,}0176$ MOA par ft/s, 10 % de plus, et l'écart se
     propagerait jusqu'au critère
     [\[eq:dthetaopt\]](#eq:dthetaopt){reference-type="eqref"
@@ -1558,7 +1558,7 @@ $-1{,}32''\to-2{,}42''$ décrivent un canon s'affaissant sous le poids
 croissant du tuner, avant même le départ du coup. Le calcul applique
 donc le poids propre du canon et du tuner et démarre à l'équilibre
 statique $\mathbf{U}_0 = \mathbf{K}_a^{-1}\mathbf{F}_\text{grav}$,
-donnant $-1{,}11 / -1{,}39 / -1{,}59 / -1{,}99''$ contre
+donnant $-1{,}13 / -1{,}41 / -1{,}61 / -2{,}01''$ contre
 $-1{,}32 / -1{,}72 / -1{,}96 / -2{,}42''$ chez Harral : même tendance et
 même ordre de grandeur *sans aucun calage*, l'écart résiduel
 correspondant à la crosse, que Harral modélise et que ce calcul ignore.
@@ -1577,24 +1577,29 @@ s'agit d'un *appui unilatéral sans frottement* --- ni encastrement, ni
 arme flottante. Le modèle encastré supprime au contraire toute rotation
 d'ensemble, c'est-à-dire précisément le mécanisme dont procède la
 compensation positive (point 10). Il ne subsiste que la flexion
-élastique : le fondamental à 35 Hz est hors-jeu et l'angle de bouche
-oscille à $\sim 400$ Hz, de sorte que $t_b$ tombe sur une pente raide de
-cette oscillation rapide. La valeur qui s'y lit n'est pas une
-compensation mais un échantillonnage à un instant arbitraire, et la
-sortie ne peut être décalée pour rattraper la phase : à 315 m/s sur
-63 cm, le plancher absolu est de 2,0 ms.
+élastique : le fondamental à 35 Hz est hors-jeu et, à la sortie, l'angle
+de bouche est porté par les modes 2 et 3 (253 et 729 Hz sur le canon
+nu). La balle sort sur une portion lente de cette réponse, où le taux de
+bouche ne vaut que 5 à 12 % de son pic selon la masse : l'angle change à
+peine entre les deux temps de sortie, et la dispersion reste celle d'une
+bouche immobile. La valeur qui s'y lit n'est pas une compensation mais
+un échantillonnage à un instant arbitraire, et la sortie ne peut être
+décalée pour rattraper une phase plus favorable : à 315 m/s sur 63 cm,
+le plancher absolu est de 2,0 ms.
 
 Ajuster l'amplitude ne corrige rien. Ramenée à une valeur réaliste, elle
 laisse la dispersion se resserrer autour de la valeur *non compensée*
---- $0{,}161 / 0{,}169 / 0{,}170 / 0{,}169''$ pour les quatre masses,
+--- $0{,}165 / 0{,}172 / 0{,}172 / 0{,}170''$ pour les quatre masses,
 toutes voisines de $0{,}173''$, sans trace de la structure de Harral,
-qui la donne croissante avec la masse ($0{,}091'' \to 0{,}183''$). Ce
-calcul emploie une cinématique intérieure simplifiée ($t_b = 2{,}69$ ms
-à 1 035 ft/s), dont la conclusion ne dépend pas. Le système étant
-linéaire, ce résultat était prévisible : ce qui manque n'est pas un
-facteur d'échelle mais la *rotation de corps rigide* du fusil au recul.
-Il s'agit donc d'une lacune de modélisation, non d'une erreur
-d'implémentation --- lacune que lève le modèle du fusil libre
+qui la donne croissante avec la masse ($0{,}091'' \to 0{,}183''$). La
+balistique intérieure est celle du paragraphe (d) de la
+section [3.4](#sec:excitation){reference-type="ref"
+reference="sec:excitation"}, appliquée au canon de Harral
+($t_b = 2{,}47$ ms à 1 035 ft/s). Le système étant linéaire, ce résultat
+était prévisible : ce qui manque n'est pas un facteur d'échelle mais la
+*rotation de corps rigide* du fusil au recul. Il s'agit donc d'une
+lacune de modélisation, non d'une erreur d'implémentation --- lacune que
+lève le modèle du fusil libre
 (section [5.5](#sec:validation_num){reference-type="ref"
 reference="sec:validation_num"}).
 
@@ -1784,6 +1789,10 @@ publiés avec lui (<https://github.com/fbastin/barrel-tuner-sim>) :
 
   `beam_element.jl`          élément de poutre de Timoshenko (raideur,
                              masse, fonctions de forme)
+
+  `kolbe_validation.jl`      chaîne de Kolbe : chute, avec et sans
+                             traînée ; $\tau_v$ prédit contre $\tau_v$
+                             mesuré ; cible de compensation
 
   `timoshenko_check.jl`      contrôle de l'élément ; écart entre
                              poutres de Timoshenko et

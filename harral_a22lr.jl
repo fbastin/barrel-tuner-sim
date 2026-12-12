@@ -5,7 +5,9 @@
 # On reproduit la MÉTHODE de Harral dans notre propre cadre MEF :
 #   1. Poutre de Timoshenko (Euler-Bernoulli jusqu'au 2026-12-10) à SECTION VARIABLE = le canon reverse-taper
 #      d'« Esten » (contour donné par la page varmintal).
-#   2. Réponse transitoire (Newmark-β) au moment de recul + poids du projectile.
+#   2. Réponse transitoire (Newmark-β) au moment de recul + poids du projectile,
+#      la pression et la position de la balle venant de la balistique
+#      intérieure COUPLÉE (§ 7, même modèle que simulation.jl).
 #   3. À l'instant de sortie t_b (propre à chaque vitesse), on lit :
 #        - la projection de bouche  proj = θ(L,t_b)·D_cible   [pouces]
 #        - la vitesse verticale de bouche  vvel = ẏ(L,t_b)     [in/s]
@@ -17,7 +19,7 @@
 # cohérentes), et le transitoire DÉMARRE à l'équilibre statique. La colonne
 # `proj` de Harral est en effet une flèche STATIQUE, pas une vibration — il
 # l'écrit : « Gravity is applied and the stock deforms as well as the barrel
-# sag. That is why the muzzle starts out pointing approximately 1.35 inches
+# sage [sic]. That is why the muzzle starts out pointing approximately 1.35 inches
 # below zero. » Cette colonne est désormais reproduite SANS aucun calage ; le
 # reliquat (≈ 0.2-0.4 in) est la flèche de la CROSSE, que Harral inclut et que
 # nous ne modélisons pas encore.
@@ -217,49 +219,100 @@ function modal_analysis(Ka, Ma; n_modes = 5, want_modes = false)
 end
 
 # -----------------------------------------------------------------------------
-# 7. BALISTIQUE INTERNE : profil « burnout » — accélération constante sur une
-#   fraction φ du canon, puis coast à v_muzzle.
+# 7. BALISTIQUE INTÉRIEURE COUPLÉE — même modèle que simulation.jl (§ 6)
 #
-#   POURQUOI CE PROFIL. Le rôle de la balistique interne ici est de fixer le
-#   temps de sortie t_b ET sa sensibilité à la vitesse τ_v = −∂t_b/∂v₀, qui
-#   place la sortie dans le cycle vibratoire. Kolbe mesure τ_v = 8,8 µs/(m/s).
-#   L'ancien profil (lag exponentiel v = v_m(1−e^{−t/τ})) est « front-loaded » :
-#   toute l'accélération à la culasse, puis coast → τ_v plafonne à L/v² ≈ 6,5 µs,
-#   quel que soit τ. Il ne pouvait PAS atteindre 8,8.
+#   La pression est intégrée depuis une loi de combustion, et la balle avance
+#   sous cette pression :
+#       m_eff(t)·ẍ = p·A_bore ,   p = fω·z(t) / (V₀ + A_bore·x) ,
+#       z(t) = 1 − exp(−(t/τ_b)^n) ,   m_eff = m_p + ω·z/3  (Lagrange).
+#   Pression et cinématique sont donc liées par construction : l'impulsion que
+#   les gaz donnent à la culasse est celle qui accélère la balle.
 #
-#   Le profil burnout donne, analytiquement :
-#     t_b  = (1+φ)·L / v_muzzle
-#     τ_v  = (1+φ)·L / v_muzzle²            (entre L/v² à φ=0 et 2L/v² à φ=1)
-#   φ = 0,35 reproduit τ_v = 8,8 µs/(m/s) sur le canon 26" de Kolbe (v=318).
-#   Physiquement : la balle accélère sur le premier tiers du canon, puis coaste
-#   sous frottement — caricature raisonnable d'une .22 LR.
+#   Seul paramètre d'échelle : l'impétus fω, calé pour CHAQUE vitesse visée
+#   (1035 et 1075 ft/s) sur CE canon (24,75", âme de 0,224"). Une vitesse plus
+#   haute vient donc d'une charge plus énergique, comme dans le calcul de τ_v
+#   de simulation.jl. Les autres constantes en sont reprises telles quelles ;
+#   on ne peut pas l'inclure, il redéfinirait L, A_bore, m_p…
+#
+#   Jusqu'au 2026-12-12, ce script posait a priori une cinématique « burnout »
+#   (accélération constante sur 35 % du canon, t_b = 1,35·L/v) et, à côté, un
+#   gabarit de pression (pic de 200 MPa à 0,3 ms) sans lien entre eux — le
+#   défaut corrigé dans simulation.jl dès le 2026-07-19. Ce gabarit survit à
+#   l'identique dans harral_rifle_sweep.jl, qui l'emploie par défaut.
 # -----------------------------------------------------------------------------
-const PHI_BURN = 0.35        # fraction de canon en phase d'accélération
+const m_p        = 2.6e-3       # 40 gr
+const g_ms       = 9.8044       # g en m/s² (= 386 in/s²)
+const V0_CHAMBER = 1.0e-7       # volume de chambre efficace (m³)
+const TAU_BURN   = 150e-6       # temps caractéristique de combustion (s)
+const N_BURN     = 2.0          # exposant de la loi de combustion
+const M_POWDER   = 0.10e-3      # charge de poudre (kg)
+const DT_IB      = 2e-8         # pas d'intégration de la balistique intérieure (s)
 
-exit_time(v_muzzle; φ = PHI_BURN) = (1 + φ) * L / v_muzzle
+burnt_fraction(t) = t <= 0 ? 0.0 : 1 - exp(-(t / TAU_BURN)^N_BURN)
 
-function projectile_pos(v_muzzle; φ = PHI_BURN)
-    x_bo  = φ * L                       # position de fin d'accélération
-    a     = v_muzzle^2 / (2 * x_bo)     # accélération constante
-    t_acc = v_muzzle / a                # = 2φL/v_muzzle
-    return function (t)
-        t <= 0     && return 0.0
-        t < t_acc  && return 0.5 * a * t^2
-        return x_bo + v_muzzle * (t - t_acc)
+# Intègre la trajectoire de la balle jusqu'à la bouche, pour un impétus fω (J).
+function integrate_bore(fω; dt = DT_IB, tmax = 20e-3)
+    x, v, t = 0.0, 0.0, 0.0
+    ts, xs, ps = Float64[], Float64[], Float64[]
+    while t < tmax
+        z    = burnt_fraction(t)
+        pr   = fω * z / (V0_CHAMBER + A_bore * x)
+        m_ef = m_p + M_POWDER * z / 3
+        push!(ts, t); push!(xs, x); push!(ps, pr)
+        v += pr * A_bore / m_ef * dt
+        x += v * dt
+        t += dt
+        if x >= L
+            push!(ts, t); push!(xs, x); push!(ps, pr)
+            return (ts = ts, xs = xs, ps = ps, t_b = t, v_b = v, ok = true)
+        end
     end
+    return (ts = ts, xs = xs, ps = ps, t_b = NaN, v_b = v, ok = false)
 end
+
+# Cale fω pour que la vitesse de bouche soit celle visée (bissection).
+function calibrate_impetus(v_target)
+    lo, hi = 1e-2, 1e4
+    for _ in 1:80
+        mid = 0.5 * (lo + hi)
+        r = integrate_bore(mid)
+        (!r.ok || r.v_b < v_target) ? (lo = mid) : (hi = mid)
+    end
+    return 0.5 * (lo + hi)
+end
+
+# Interpolation linéaire sur une grandeur tabulée ; nulle après la sortie (la
+# pression n'agit plus sur la culasse une fois la balle sortie, et la position
+# n'est plus lue).
+function _interp_bore(ts, ys, t)
+    t <= ts[1]   && return ys[1]
+    t >= ts[end] && return 0.0
+    i = searchsortedfirst(ts, t)
+    w = (t - ts[i-1]) / (ts[i] - ts[i-1])
+    return (1 - w) * ys[i-1] + w * ys[i]
+end
+
+# Cinématique et pression pour une vitesse de bouche donnée. Mémoïsée : chaque
+# calage coûte ~80 intégrations, et chaque tir en a besoin.
+const _BORE_CACHE = Dict{Float64,Any}()
+
+bore_kinematics(v_muzzle) = get!(_BORE_CACHE, v_muzzle) do
+    fω = calibrate_impetus(v_muzzle)
+    tr = integrate_bore(fω)
+    ip = argmax(tr.ps)
+    (x = t -> _interp_bore(tr.ts, tr.xs, t),
+     p = t -> _interp_bore(tr.ts, tr.ps, t),
+     t_b = tr.t_b, v_b = tr.v_b, fω = fω,
+     p_peak = tr.ps[ip], t_peak = tr.ts[ip], x_peak = tr.xs[ip])
+end
+
+exit_time(v_muzzle)      = bore_kinematics(v_muzzle).t_b
+projectile_pos(v_muzzle) = bore_kinematics(v_muzzle).x
 
 # -----------------------------------------------------------------------------
 # 8. EXCITATION : moment de recul (culasse) + poids du projectile (charge mobile)
+#   Le moment de recul vaut p(t)·A_bore·h_offset, avec la pression du § 7.
 # -----------------------------------------------------------------------------
-const p_max   = 200e6          # pic de pression .22 LR (Pa)
-const t_peak  = 0.30e-3        # pic ~0.3 ms (impulsion brève du rimfire)
-const α_press = 2.0
-const m_p     = 2.6e-3         # 40 gr
-const g_ms    = 9.8044         # g en m/s² (= 386 in/s²)
-
-chamber_pressure(t) = (t <= 0 || t >= 6*t_peak) ? 0.0 :
-    p_max * (t/t_peak)^α_press * exp(α_press*(1 - t/t_peak))
 
 function consistent_point_load(F, x, ndof_a)
     (x <= 0 || x >= L) && return zeros(ndof_a)
@@ -293,10 +346,10 @@ function gravity_force(m_tuner, ndof_a)
     return F
 end
 
-function force_vector(t, x_p, ndof_a, h_offset, F_grav)
+function force_vector(t, kin, ndof_a, h_offset, F_grav)
     F = copy(F_grav)                                  # gravité, en permanence
-    F[2] += chamber_pressure(t) * A_bore * h_offset   # moment de recul → θ₂
-    xp = x_p(t)
+    F[2] += kin.p(t) * A_bore * h_offset              # moment de recul → θ₂
+    xp = kin.x(t)
     0 < xp < L && (F .+= consistent_point_load(-m_p * g_ms, xp, ndof_a))
     return F
 end
@@ -340,12 +393,12 @@ function simulate_shot(m_tuner, v_muzzle; h_offset, ζ1 = 0.01, ζ2 = 0.06,
     _, ωs  = modal_analysis(Ka, Ma; n_modes = 3)
     Ca     = rayleigh_damping(Ma, Ka, ωs[1], ωs[2], ζ1, ζ2)
     ndof_a = size(Ka, 1)
-    x_p    = projectile_pos(v_muzzle)
+    kin    = bore_kinematics(v_muzzle)
 
     F_grav = gravity_force(m_tuner, ndof_a)
     U_stat = Ka \ F_grav                  # flèche statique sous gravité
     ts, U, V = newmark_solve(Ma, Ca, Ka,
-                             t -> force_vector(t, x_p, ndof_a, h_offset, F_grav),
+                             t -> force_vector(t, kin, ndof_a, h_offset, F_grav),
                              t_end, Δt; U0 = U_stat)
 
     y_L  = U[end-1, :]      # déflexion transverse bouche (m)
@@ -355,12 +408,12 @@ function simulate_shot(m_tuner, v_muzzle; h_offset, ζ1 = 0.01, ζ2 = 0.06,
     # Composante dynamique = écart à l'équilibre statique (gravité retirée).
     θ_dyn = θ_L .- U_stat[end]
 
-    t_b   = exit_time(v_muzzle)
+    t_b   = kin.t_b
     ib    = argmin(abs.(ts .- t_b))
     return (ts=ts, y_L=y_L, θ_L=θ_L, ẏ_L=ẏ_L, θ_dyn=θ_dyn,
             y_stat=U_stat[end-1], θ_stat=U_stat[end],
             t_b=ts[ib], ib=ib,
-            θ_tb=θ_L[ib], ẏ_tb=ẏ_L[ib], f1=ωs[1]/(2π))
+            θ_tb=θ_L[ib], ẏ_tb=ẏ_L[ib], θdot_tb=V[end, ib], f1=ωs[1]/(2π))
 end
 
 # -----------------------------------------------------------------------------
@@ -394,7 +447,7 @@ const V_LO, V_HI = 315.47, 327.66              # 1035 et 1075 fps en m/s
 # Historique : on calait le pic de |projection| du canon nu sur 1.5 in, en
 # référence à la projection de bouche publiée par Harral (≈ −1.32 in). C'était
 # une ERREUR : ce nombre est une FLÈCHE STATIQUE sous gravité (« Gravity is
-# applied and the stock deforms as well as the barrel sag. That is why the
+# applied and the stock deforms as well as the barrel sage [sic]. That is why the
 # muzzle starts out pointing approximately 1.35 inches below zero. »), pas une
 # amplitude de vibration. Comparer l'une à l'autre gonflait l'excitation d'un
 # ordre de grandeur.
@@ -408,12 +461,12 @@ const V_LO, V_HI = 315.47, 327.66              # 1035 et 1075 fps en m/s
 # rigide, chantier à venir).
 const PEAK_DYN_PROJ = 0.15                # pic |projection| DYNAMIQUE visé (in)
 
-function calibrate_h_offset()
+function calibrate_h_offset(; verbose = true)
     h_ref = 1e-3
     res = simulate_shot(0.0, V_LO; h_offset = h_ref)
     peak_ref = maximum(abs.(res.θ_dyn)) * D_TARGET_IN   # dynamique seule
     h = h_ref * (PEAK_DYN_PROJ / peak_ref)
-    @printf("Amplitude dynamique (paramètre libre) : pic visé = %.2f in → h_offset = %.2f mm\n",
+    verbose && @printf("Amplitude dynamique (paramètre libre) : pic visé = %.2f in → h_offset = %.2f mm\n",
             PEAK_DYN_PROJ, h*1e3)
     return h
 end
@@ -431,8 +484,14 @@ let (fs, _) = modal_analysis(build_system(0.0)...; n_modes = 3)
     @printf("Canon nu — fréquences propres : f₁=%.1f Hz  f₂=%.1f Hz  f₃=%.1f Hz\n",
             fs[1], fs[2], fs[3])
 end
-@printf("Temps de sortie : t_b(1035)=%.3f ms   t_b(1075)=%.3f ms   (Δ=%.3f ms)\n",
-        exit_time(V_LO)*1e3, exit_time(V_HI)*1e3, (exit_time(V_LO)-exit_time(V_HI))*1e3)
+let k_lo = bore_kinematics(V_LO), k_hi = bore_kinematics(V_HI)
+    @printf("Balistique intérieure couplée (canon de %.2f in) :\n", L_IN)
+    @printf("  t_b(1035)=%.3f ms   t_b(1075)=%.3f ms   (Δ=%.3f ms, τ_v = %.2f µs/(m/s))\n",
+            k_lo.t_b*1e3, k_hi.t_b*1e3, (k_lo.t_b-k_hi.t_b)*1e3,
+            (k_lo.t_b-k_hi.t_b)/(V_HI-V_LO)*1e6)
+    @printf("  pic de pression %.0f MPa à %.3f ms (balle à %.1f mm), 1035 ft/s\n",
+            k_lo.p_peak/1e6, k_lo.t_peak*1e3, k_lo.x_peak*1e3)
+end
 println()
 
 h_cal = calibrate_h_offset()
@@ -455,6 +514,7 @@ println("-"^78)
 println("-"^78)
 
 results = Dict{String,Any}()
+RAD2MOA_MS = (180 * 60 / π) * 1e-3           # rad/s → MOA/ms
 for (name, m) in configs
     r_lo = simulate_shot(m, V_LO; h_offset = h_cal)
     r_hi = simulate_shot(m, V_HI; h_offset = h_cal)
@@ -479,6 +539,19 @@ println("       qu'il modélise et que nous ignorons.")
 println("spread : NON reproduit. Culasse encastrée ⇒ pas de rotation de corps rigide")
 println("       ⇒ pas de compensation : tout converge vers la dispersion non")
 println("       compensée (≈ ligne « bouche rigide »). Voir l'en-tête du fichier.")
+
+# Pourquoi aucune compensation : la balle sort sur une portion LENTE de la
+# réponse. Le taux de bouche à la sortie est comparé à son pic sur le tir ;
+# seul le rapport compte, l'amplitude étant calée (paramètre libre).
+println()
+println("Taux angulaire de bouche, 1035 ft/s (MOA/ms, amplitude calée) :")
+for (name, _) in configs
+    r = results[name].r_lo
+    θ̇ = diff(r.θ_L) ./ diff(r.ts)
+    pk = maximum(abs.(θ̇))
+    @printf("  %-18s θ̇(t_b) = %+.2f   pic |θ̇| = %.2f   rapport %.2f\n", name,
+            r.θdot_tb * RAD2MOA_MS, pk * RAD2MOA_MS, abs(r.θdot_tb) / pk)
+end
 
 # -----------------------------------------------------------------------------
 # Tracés : contour du canon + courbes de projection de bouche

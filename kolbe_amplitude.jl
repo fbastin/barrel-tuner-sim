@@ -75,7 +75,18 @@ function main()
         end
     end
     println("\n    Kolbe (mesuré) : nu −9,4 / 200 g +6,0 MOA/ms.")
-    println("    Clamped (harral_a22lr) : nu −1,1 / 200 g +1,8 MOA/ms (pic ~10, calibré).")
+    # Repère : le même canon ENCASTRÉ (harral_a22lr.jl), amplitude calée sur un
+    # pic de projection dynamique de 0,15 in — paramètre libre, pas une mesure.
+    # Calculé ici plutôt qu'écrit : la valeur codée en dur jusqu'au 2026-12-12
+    # (« nu −1,1 / 200 g +1,8, pic ~10 ») venait de la première version de
+    # harral_a22lr.jl, qui calait l'amplitude sur une projection de 1,5 in,
+    # c'est-à-dire sur la flèche statique. Ce calage, abandonné le 2026-07-16,
+    # gonflait la réponse d'un ordre de grandeur.
+    let h = calibrate_h_offset(verbose = false),
+        rate(m) = simulate_shot(m, V_LO; h_offset = h).θdot_tb * (180*60/π) * 1e-3
+        @printf("    Encastré (harral_a22lr, amplitude calée) : nu %+.2f / 200 g %+.2f MOA/ms.\n",
+                rate(0.0), rate(0.2))
+    end
 
     println("\n(2) Sensibilité du PIC de |θ̇| à la hauteur d'âme h_bore (canon nu) :")
     for hb in (0.0254, 0.038, 0.051)

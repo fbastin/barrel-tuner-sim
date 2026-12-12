@@ -21,7 +21,7 @@ de son centre de gravité** et imprime un moment à la culasse.
 | `timoshenko_check.jl` | Contrôle de l'élément, et écart entre les poutres de Timoshenko et d'Euler–Bernoulli sur les fréquences, θ̇(t_b) et les balayages. |
 | `harral_a22lr.jl` | Recréation de l'analyse FEA de A. Harral (canon *reverse taper* .22 LR d'« Esten »), à section variable, culasse encastrée. |
 | `harral_rifle_sweep.jl` | Modèle du **fusil entier libre** sur deux sacs (canon + boîte + crosse + avant-bras), appuis unilatéraux, balayage géométrique. |
-| `kolbe_validation.jl` | Validation de la chaîne cinématique de Kolbe (chute naturelle, sensibilité du temps de sortie, taux d'accord de 6,0 MOA/ms à 50 m). |
+| `kolbe_validation.jl` | Chaîne de Kolbe confrontée au modèle : chute naturelle (avec et sans traînée), τ_v prédit par la balistique couplée contre la mesure sur 26", cible de compensation qui en découle. |
 | `kolbe_amplitude.jl` | Amplitude du taux angulaire de bouche : le fusil libre atteint-il l'ordre de grandeur mesuré par Kolbe ? |
 | `variability.jl` | Dispersion prédite quand l'excitation ne se répète pas d'un coup à l'autre (±30 % mesurés par Vaughn) : Monte-Carlo sur vitesse **et** amplitude, plancher non compensable, critère d'accord révisé. |
 | `tuner_fr.tex` / `tuner_en.tex` | Document explicatif (physique, résultats, bibliographie) — versions française et anglaise. |
@@ -58,9 +58,9 @@ Ce simulateur vise les **ordres de grandeur** et la **structure physique**, pas
 la reproduction au centième d'études dont les données ne sont pas publiées.
 
 **Reproduit :**
-- La **chaîne cinématique de Kolbe** : chute naturelle 0,016 MOA/ft/s à 50 m,
-  sensibilité du temps de sortie ≈ 375 ft/s/ms, taux d'accord 6,0 MOA/ms
-  (`kolbe_validation.jl`), à ~1 %.
+- La **chute naturelle** de Kolbe, 0,016 MOA/ft/s à 50 m — par construction :
+  la vitesse du modèle (318 m/s) a été choisie pour la retrouver. La traînée
+  mesurée de l'Eley Tenex ne la change que de 1,4 % (`kolbe_validation.jl`).
 - L'**ordre de grandeur de l'amplitude** du taux angulaire de bouche : le
   fusil libre, avec un moment de recul physiquement ancré, atteint un pic de
   quelques MOA/ms, celui de Kolbe (`kolbe_amplitude.jl`).
@@ -68,6 +68,11 @@ la reproduction au centième d'études dont les données ne sont pas publiées.
   compensation ; arme libre → dynamique de bouche radicalement différente.
 
 **Ne reproduit pas :**
+- La **sensibilité du temps de sortie** mesurée par Kolbe : la balistique
+  couplée prédit τ_v = 7,62 µs/(m/s) sur le même canon de 26", contre 8,75
+  (375 ft/s par ms), soit −13 %. La cible de compensation n'est donc connue
+  qu'à 13 % près : 6,88 MOA/ms avec le modèle, 6,0 avec la mesure
+  (`kolbe_validation.jl`).
 - La **table de dispersion de Harral** ni les **amplitudes absolues de Kolbe**
   au centième : les deux dépendent de données non publiées (géométrie exacte
   de l'arme, souplesse du banc d'essai, amortissement). La dispersion prédite
