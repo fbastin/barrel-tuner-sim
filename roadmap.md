@@ -125,5 +125,5 @@ Pour appuyer ces développements, l'intégration des travaux académiques et ind
     *   Les études académiques mesurant directement le déplacement et la vitesse angulaire réelle de la bouche lors du tir à l'aide de capteurs optiques ou laser.
     *   *Utilité* : Valider les amplitudes absolues de la simulation sans dépendre d'hypothèses de calage arbitraires.
 4.  **Confrontation avec la théorie OBT (Optimal Barrel Time)** :
-    *   La théorie OBT (C. Long) postule que la régularité du tir dépend du passage d'ondes de pression *longitudinales* (vitesse du son dans l'acier $\approx 5100$ m/s) à la bouche.
+    *   La théorie OBT (C. Long) postule que la régularité du tir dépend d'une onde de contrainte qui fait des allers-retours dans le canon (vitesse du son prise par Long : 0,227 pouce par µs, $\approx 5770$ m/s) et fait varier le diamètre de la bouche ; la dispersion serait minimale quand ce diamètre varie le moins à la sortie de la balle.
     *   *Utilité* : Évaluer si un couplage physique existe entre la contraction/dilatation longitudinale du canon et son angle transversal de flexion à l'instant de sortie du projectile.
