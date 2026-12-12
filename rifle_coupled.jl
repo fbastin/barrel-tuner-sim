@@ -3,12 +3,19 @@
 #
 # Deux améliorations existaient séparément et ne s'étaient jamais rencontrées :
 #
-#   • `harral_rifle_sweep.jl` porte la STRUCTURE — crosse, avant-bras, deux sacs
-#     à contact unilatéral — mais une excitation de forme ancienne et une
+#   • `harral_rifle_sweep.jl` portait la STRUCTURE — crosse, avant-bras, deux
+#     sacs à contact unilatéral — mais une excitation de forme ancienne et une
 #     cinématique burnout posée a priori ;
 #   • `simulation.jl` porte l'EXCITATION juste — balistique intérieure couplée,
 #     conservation exacte par construction — mais un canon encastré, sans crosse
 #     ni appuis.
+#
+# Ce script les a réunies le 2026-07-19, en injectant la balistique couplée dans
+# le fusil entier. Depuis le 2026-12-12, elle y est l'excitation PAR DÉFAUT, et
+# la comparaison avec l'ancienne excitation a disparu avec elle. Pour mémoire,
+# sur la config ci-dessous (318 m/s, h_bore = 25,4 mm), l'ancienne donnait :
+# θ̇(t_b) −0,57 / −1,75 / −1,62 / −1,39 MOA/ms (nu, 100, 200, 300 g), pics de
+# 4,3 à 4,8 ; la couplée donne −0,43 / −1,47 / −1,43 / −0,51, pics de 6,2 à 6,6.
 #
 # `free_boundary.jl` a montré que libérer la culasse ne suffit pas (θ̇ à la
 # sortie ≈ −0,16 MOA/ms contre −9,4 mesurés ; −0,18 sous Euler-Bernoulli) et a désigné la crosse et les
@@ -36,59 +43,12 @@ const CFG_C = (x_breech = 0.5, L_fore = 0.25, x_rear = 0.038,
                EI_stock = 1e4, k_rest = 1e5)
 
 # -----------------------------------------------------------------------------
-# BALISTIQUE INTÉRIEURE COUPLÉE (portage local des constantes de simulation.jl)
-#
-# On ne peut pas `include` simulation.jl ici : il redéfinirait L, A_bore, m_p…
-# déjà fournis par la chaîne harral_*. On reprend donc les constantes calées sur
-# la littérature (Kolbe, Ballistics Handbook 2000) et on intègre avec les
-# grandeurs LOCALES — c'est le canon de harral_a22lr.jl qui est simulé ici.
+# BALISTIQUE INTÉRIEURE COUPLÉE : celle de harral_a22lr.jl (bore_kinematics),
+# portage des constantes de simulation.jl sur le canon de Harral. Ce script en
+# portait sa propre copie jusqu'au 2026-12-12 ; les deux concordaient à 1e-12.
+# Le nom est gardé pour frame_v2.jl et sensitivity_coupled.jl.
 # -----------------------------------------------------------------------------
-const V0_CHAMBER_C = 1.0e-7
-const TAU_BURN_C   = 150e-6
-const N_BURN_C     = 2.0
-const M_POWDER_C   = 0.10e-3
-const DT_IB_C      = 2e-8
-
-burnt_c(t) = t <= 0 ? 0.0 : 1 - exp(-(t / TAU_BURN_C)^N_BURN_C)
-
-function integrate_bore_c(fω)
-    x, v, t = 0.0, 0.0, 0.0
-    ts, xs, ps = Float64[], Float64[], Float64[]
-    while t < 20e-3
-        z  = burnt_c(t)
-        p  = fω * z / (V0_CHAMBER_C + A_bore * x)
-        me = m_p + M_POWDER_C * z / 3
-        push!(ts, t); push!(xs, x); push!(ps, p)
-        v += p * A_bore / me * DT_IB_C
-        x += v * DT_IB_C
-        t += DT_IB_C
-        if x >= L
-            push!(ts, t); push!(xs, x); push!(ps, p)
-            return (ts = ts, xs = xs, ps = ps, t_b = t, v_b = v, ok = true)
-        end
-    end
-    return (ts = ts, xs = xs, ps = ps, t_b = NaN, v_b = v, ok = false)
-end
-
-function coupled_ballistics(v_target)
-    lo, hi = 1e-2, 1e5
-    for _ in 1:70
-        mid = 0.5 * (lo + hi)
-        r = integrate_bore_c(mid)
-        (!r.ok || r.v_b < v_target) ? (lo = mid) : (hi = mid)
-    end
-    tr = integrate_bore_c(0.5 * (lo + hi))
-    n = length(tr.ts)
-    samp(arr) = t -> begin
-        (t <= 0) && return arr[1]
-        i = Int(floor(t / DT_IB_C)) + 1
-        (i >= n) && return 0.0
-        w = t / DT_IB_C - (i - 1)
-        (1 - w) * arr[i] + w * arr[i + 1]
-    end
-    return (p = samp(tr.ps), x = samp(tr.xs), t_b = tr.t_b,
-            v_b = tr.v_b, p_peak = maximum(tr.ps))
-end
+coupled_ballistics(v_target) = bore_kinematics(v_target)
 
 # -----------------------------------------------------------------------------
 function main()
@@ -96,29 +56,23 @@ function main()
     println("="^78)
     println(" Crosse + appuis × balistique couplée")
     println("="^78)
-    @printf("\nBalistique injectée : t_b = %.3f ms, v = %.1f m/s, pic = %.1f MPa\n",
+    @printf("\nBalistique couplée : t_b = %.3f ms, v = %.1f m/s, pic = %.1f MPa\n\n",
             bal.t_b * 1e3, bal.v_b, bal.p_peak / 1e6)
-    @printf("Cinématique burnout locale (pour mémoire) : t_b = %.3f ms\n\n",
-            exit_time_gabarit(V0_C) * 1e3)
 
-    for (lbl, kw) in (("EXCITATION ANCIENNE (gabarit rééchelonné + burnout)", ()),
-                      ("EXCITATION COUPLÉE (pression et cinématique intégrées)",
-                       (p_of_t = bal.p, x_of_t = bal.x, t_b_override = bal.t_b)))
-        println(lbl)
-        @printf("    %-8s | %-10s | %-16s | %s\n",
-                "tuner", "f_whip Hz", "θ̇(t_b) MOA/ms", "pic |θ̇| MOA/ms")
-        println("    " * "-"^60)
-        for (l, m) in (("nu", 0.0), ("100 g", 0.1), ("200 g", 0.2), ("300 g", 0.3))
-            r = shoot_rifle(V0_C; m_tuner = m, h_bore = 0.0254, CFG_C..., kw...)
-            if r === nothing
-                @printf("    %-8s | (config instable — l'arme bascule)\n", l)
-            else
-                @printf("    %-8s | %-10.0f | %+-16.2f | %.2f\n",
-                        l, r.f1, r.θdot_tb, r.θdot_peak)
-            end
+    println("Config représentative (celle de kolbe_amplitude.jl), h_bore = 25,4 mm")
+    @printf("    %-8s | %-10s | %-16s | %s\n",
+            "tuner", "f_whip Hz", "θ̇(t_b) MOA/ms", "pic |θ̇| MOA/ms")
+    println("    " * "-"^60)
+    for (l, m) in (("nu", 0.0), ("100 g", 0.1), ("200 g", 0.2), ("300 g", 0.3))
+        r = shoot_rifle(V0_C; m_tuner = m, h_bore = 0.0254, CFG_C...)
+        if r === nothing
+            @printf("    %-8s | (config instable — l'arme bascule)\n", l)
+        else
+            @printf("    %-8s | %-10.0f | %+-16.2f | %.2f\n",
+                    l, r.f1, r.θdot_tb, r.θdot_peak)
         end
-        println()
     end
+    println()
 
     # -------------------------------------------------------------------------
     # La géométrie de l'arme de Kolbe n'est pas publiée. On balaie donc les

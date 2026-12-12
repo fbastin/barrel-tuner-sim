@@ -303,7 +303,8 @@ bore_kinematics(v_muzzle) = get!(_BORE_CACHE, v_muzzle) do
     (x = t -> _interp_bore(tr.ts, tr.xs, t),
      p = t -> _interp_bore(tr.ts, tr.ps, t),
      t_b = tr.t_b, v_b = tr.v_b, fω = fω,
-     p_peak = tr.ps[ip], t_peak = tr.ts[ip], x_peak = tr.xs[ip])
+     p_peak = tr.ps[ip], t_peak = tr.ts[ip], x_peak = tr.xs[ip],
+     J = A_bore * sum(tr.ps) * DT_IB)   # impulsion sur la culasse jusqu'à t_b (N·s)
 end
 
 exit_time(v_muzzle)      = bore_kinematics(v_muzzle).t_b

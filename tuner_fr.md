@@ -1152,16 +1152,18 @@ ce que l'encastrement omet.
 
 Le modèle du fusil libre sur ses sacs lève ce déficit d'amplitude
 (annexe [8](#sec:scripts){reference-type="ref" reference="sec:scripts"})
-: avec le moment de recul physiquement ancré
-($\int A_\text{bore}\,p\,dt = (1+\beta)\,m_p\,v$), le pic de
-$|\dot\theta|$ y atteint $\sim 5$ MOA/ms pour une hauteur d'âme d'un
-pouce, $\sim 10$ pour deux pouces --- l'ordre de grandeur de Kolbe, sans
-paramètre de calage. La rotation de corps rigide n'y contribue pourtant
-que $\sim 0{,}2$ MOA/ms : ce n'est pas elle qui fournit l'amplitude,
-mais le *whip* élastique qu'elle excite une fois la culasse libérée.
-Seul demeure hors de portée le calage *exact* de $\dot\theta(L,t_b)$ ---
-sa phase à la sortie --- qui dépend de la fréquence de whip et du temps
-de sortie réels, non publiés.
+: avec le moment de recul $p(t)\,A_\text{bore}\,h$ que donne la
+balistique intérieure couplée du paragraphe (d) de la
+section [3.4](#sec:excitation){reference-type="ref"
+reference="sec:excitation"}, $h$ étant la hauteur de l'âme au-dessus des
+sacs, le pic de $|\dot\theta|$ y atteint $6{,}6$ MOA/ms pour une hauteur
+d'âme d'un pouce, $13$ pour deux pouces --- l'ordre de grandeur de
+Kolbe, sans paramètre de calage. La rotation de corps rigide n'y
+contribue pourtant que $0{,}15$ MOA/ms : ce n'est pas elle qui fournit
+l'amplitude, mais le *whip* élastique qu'elle excite une fois la culasse
+libérée. Seul demeure hors de portée le calage *exact* de
+$\dot\theta(L,t_b)$ --- sa phase à la sortie --- qui dépend de la
+fréquence de whip et du temps de sortie réels, non publiés.
 
 Ces tracés illustrent une distinction essentielle pour le tireur : le
 tuner agit *principalement sur le point d'impact moyen* (via

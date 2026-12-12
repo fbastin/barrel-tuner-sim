@@ -61,34 +61,24 @@ using Printf
 using LinearAlgebra
 
 # -----------------------------------------------------------------------------
-# EXCITATION PAR DÉFAUT : L'ANCIEN GABARIT, CONSERVÉ ICI À L'IDENTIQUE
+# EXCITATION : balistique intérieure COUPLÉE (bore_kinematics, harral_a22lr.jl)
 #
-# harral_a22lr.jl est passé le 2026-12-12 à la balistique intérieure couplée.
-# Ce script-ci employait par défaut ce qu'il y trouvait alors : un gabarit de
-# pression (pic de 200 MPa à 0,3 ms, rééchelonné plus bas sur l'impulsion de
-# recul) et une cinématique « burnout » (accélération constante sur 35 % du
-# canon, t_b = 1,35·L/v). Les deux sont recopiés ici sous des noms explicites,
-# pour que ses résultats — et ceux de kolbe_amplitude.jl — ne changent pas en
-# silence. La balistique couplée s'injecte par p_of_t / x_of_t / t_b_override
-# (voir rifle_coupled.jl) ; bore_kinematics(v) de harral_a22lr.jl la fournit.
+# Pression et course de la balle sont intégrées ensemble, impétus calé pour
+# chaque vitesse de bouche. Le moment de recul p(t)·A_bore·h_bore n'a donc ni
+# forme ni échelle à choisir : l'impulsion qu'il transmet avant la sortie est
+# celle qui accélère la balle (et le tiers de la charge, Lagrange).
+#
+# Jusqu'au 2026-12-12, ce script employait par défaut un gabarit de pression
+# (pic de 200 MPa à 0,3 ms) rééchelonné pour que ∫A_bore·p dt = (1+β)·m_p·v,
+# β = 0,3 pour le jet des gaz, et une cinématique « burnout » posée a priori
+# (accélération constante sur 35 % du canon, t_b = 1,35·L/v). Deux défauts :
+# la forme et l'instant de la pression étaient arbitraires, et le gabarit
+# s'éteignant à 1,8 ms, il plaçait AVANT la sortie de la balle les 30 % du jet
+# des gaz, qui n'agit qu'APRÈS. La version couplée existait depuis le
+# 2026-07-19 dans rifle_coupled.jl, injectée à la main ; elle est désormais le
+# défaut, et les arguments p_of_t / x_of_t / t_b_override ne servent plus qu'à
+# substituer une autre balistique.
 # -----------------------------------------------------------------------------
-const p_max   = 200e6          # pic du gabarit (Pa)
-const t_peak  = 0.30e-3        # instant du pic du gabarit (s)
-const α_press = 2.0
-
-chamber_pressure(t) = (t <= 0 || t >= 6*t_peak) ? 0.0 :
-    p_max * (t/t_peak)^α_press * exp(α_press*(1 - t/t_peak))
-
-const PHI_BURN_GABARIT = 0.35  # fraction de canon en phase d'accélération
-
-exit_time_gabarit(v_muzzle) = (1 + PHI_BURN_GABARIT) * L / v_muzzle
-
-function projectile_pos_gabarit(v_muzzle)
-    x_bo  = PHI_BURN_GABARIT * L
-    a     = v_muzzle^2 / (2 * x_bo)
-    t_acc = v_muzzle / a
-    return t -> t <= 0 ? 0.0 : (t < t_acc ? 0.5 * a * t^2 : x_bo + v_muzzle * (t - t_acc))
-end
 
 # -----------------------------------------------------------------------------
 # Budget de masse (ancrage sur le seul chiffre publié)
@@ -100,19 +90,6 @@ const M_BARREL      = sum(begin
                           end for e in 1:N_elements)
 const M_STOCK       = M_RIFLE_TOTAL - M_BARREL   # boîte + crosse + avant-bras
 
-# -----------------------------------------------------------------------------
-# EXCITATION PHYSIQUE : le moment de recul est calé sur l'impulsion RÉELLE de
-# recul, J = (1+β_gaz)·m_p·v_muzzle, et non sur le p_max = 200 MPa de
-# `chamber_pressure` (un simple gabarit de forme, ~2,6× le recul réel). On
-# garde la FORME temporelle de chamber_pressure et on la rééchelonne pour que
-# ∫ A_bore·p dt = J. Ainsi l'amplitude devient une PRÉDICTION (via h_bore,
-# hauteur d'âme), plus un paramètre libre.
-# -----------------------------------------------------------------------------
-const β_GAZ = 0.3        # part des gaz dans l'impulsion de recul (~+30 %, rimfire)
-const PRESSURE_SHAPE_INT = let s = 0.0, dt = 1e-7, t = 0.0
-    while t < 6 * t_peak; s += chamber_pressure(t) * dt; t += dt; end
-    s                                    # ∫ chamber_pressure dt (à p_max), Pa·s
-end
 
 const N_STOCK = 16      # talon → culasse
 const N_BAR   = N_elements   # culasse → bouche (48)
@@ -360,13 +337,9 @@ function point_load_barrel(Fval, x_global, T, x_breech, nd)
     return F
 end
 
-# `p_of_t`, `x_of_t` et `t_b_override` permettent d'INJECTER une balistique
-# intérieure externe (typiquement la version couplée de simulation.jl, où la
-# cinématique est intégrée depuis la pression). Par défaut, comportement
-# inchangé : gabarit `chamber_pressure` rééchelonné sur l'impulsion de recul et
-# cinématique burnout locale. Ce point d'entrée existe pour confronter la
-# STRUCTURE (crosse + appuis) à la meilleure EXCITATION disponible, les deux
-# n'ayant jamais été combinées.
+# Par défaut, pression, position de la balle et instant de sortie viennent de la
+# balistique couplée à la vitesse `v_muzzle`. `p_of_t`, `x_of_t` et
+# `t_b_override` permettent d'y substituer une autre balistique.
 function shoot_rifle(v_muzzle; m_tuner, x_breech, L_fore, x_rear, EI_stock,
                      k_rest, h_bore, unilateral = true, ζ1 = 0.005, ζ2 = 0.005,
                      Δt = 2e-6, t_end = 3.0e-3,
@@ -375,7 +348,9 @@ function shoot_rifle(v_muzzle; m_tuner, x_breech, L_fore, x_rear, EI_stock,
                      L_tube = 0.0, m_slider = 0.0, d_slider = 0.0)
     S = build_rifle(; m_tuner, x_breech, L_fore, x_rear, EI_stock, k_rest, d_overhang,
                     L_tube, m_slider, d_slider)
-    xp = x_of_t === nothing ? projectile_pos_gabarit(v_muzzle) : x_of_t
+    kin = bore_kinematics(v_muzzle)
+    pf  = p_of_t === nothing ? kin.p : p_of_t
+    xp  = x_of_t === nothing ? kin.x : x_of_t
 
     U_stat, mask0, stable = static_contact(S.K, S.spring_dofs, k_rest, S.Fg; unilateral)
     stable || return nothing                 # l'arme bascule ⇒ config rejetée
@@ -393,14 +368,9 @@ function shoot_rifle(v_muzzle; m_tuner, x_breech, L_fore, x_rear, EI_stock,
     C = rayleigh_damping(S.M, K_lin, ωa, ωb, ζ1, ζ2)
 
     d_breech_θ = 2 * S.T.i_breech
-    # Rééchelonnement physique : ∫ A_bore·(p·p_scale) dt = (1+β)·m_p·v_muzzle.
-    p_scale = (1 + β_GAZ) * m_p * v_muzzle / (A_bore * PRESSURE_SHAPE_INT)
     function F_of_t(t)
         F = copy(S.Fg)
-        # Moment de recul physique. Avec une pression injectée, elle est déjà
-        # cohérente en impulsion par construction : pas de rééchelonnement.
-        pt = p_of_t === nothing ? chamber_pressure(t) * p_scale : p_of_t(t)
-        F[d_breech_θ] += pt * A_bore * h_bore
+        F[d_breech_θ] += pf(t) * A_bore * h_bore      # moment de recul
         F .+= point_load_barrel(-m_p * g_ms, x_breech + xp(t), S.T, x_breech, S.nd)
         return F
     end
@@ -409,7 +379,7 @@ function shoot_rifle(v_muzzle; m_tuner, x_breech, L_fore, x_rear, EI_stock,
                                        F_of_t, t_end, Δt; U0 = U_stat, unilateral)
 
     dm  = 2 * S.T.i_muzzle - 1
-    t_b = t_b_override === nothing ? exit_time_gabarit(v_muzzle) : t_b_override
+    t_b = t_b_override === nothing ? kin.t_b : t_b_override
     ib  = argmin(abs.(ts .- t_b))
     const_MOAms = (180*60/π) * 1e-3        # rad/s → MOA/ms
     if return_state
@@ -494,7 +464,14 @@ function main_sweep()
     @printf("Budget de masse : canon %.3f kg + (boîte+crosse+av.-bras) %.3f kg = %.3f kg (%.1f lb)\n",
             M_BARREL, M_STOCK, M_RIFLE_TOTAL, M_RIFLE_TOTAL/0.45359237)
     @printf("Harral (référence) : spread %.3f → %.3f in (CROISSANT)\n", HARRAL[1], HARRAL[end])
-    @printf("Culasse encastrée (étape 1) : ≈ 0.171 → 0.164 in (plat, non compensé)\n\n")
+    # Repère calculé, et non recopié : la valeur écrite ici jusqu'au 2026-12-12
+    # (« ≈ 0.171 → 0.164 ») ne correspondait plus au calcul encastré.
+    let h = calibrate_h_offset(verbose = false)
+        poi(m, v, vf) = point_of_impact(simulate_shot(m, v; h_offset = h), vf)[1]
+        sp = [abs(poi(m, V_LO, 1035) - poi(m, V_HI, 1075)) for m in TUNERS]
+        @printf("Culasse encastrée (harral_a22lr.jl) : %s in (plat, non compensé)\n\n",
+                join([@sprintf("%.3f", s) for s in sp], " → "))
+    end
 
     println("Contrôle de stabilité — le CG doit tomber ENTRE les deux sacs :")
     for xb in X_BREECH, lf in L_FORE
