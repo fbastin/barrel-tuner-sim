@@ -1874,8 +1874,11 @@ A. Mallock, *Vibrations of Rifle Barrels*, Proceedings of the Royal
 Society, Vol. 68, p. 327, 1901.\
 <https://www.tireur.org/articles/Mall01.pdf>.
 
-C. Audette, méthode dite du *ladder* (un coup par charge, lu sur cible à
-longue distance), exposée dans *Precision Shooting Magazine*.
+C. Audette, *It Ain't Necessarily So*, dans *High-Power Rifle Shooting*,
+vol. III, NRA (National Championship Training Clinics Manual Series) :
+méthode dite du *ladder* (vingt cartouches, un coup par charge, lu sur
+cible à 300 yards), d'après R. Constantine, *Incremental Load
+Development Method*, *Precision Shooting Annual*, 1997.
 
 D. Newberry, *The Optimal Charge Weight (OCW) Method* --- groupes de
 trois coups par incréments de charge, à distinguer du *ladder*
