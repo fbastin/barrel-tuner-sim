@@ -1239,7 +1239,7 @@ Les poids annoncés par les fabricants situent la fourchette :
   Ezell PDT *light*                                  5 oz (142 g)                         centerfire
   Ezell PDT standard                                 7 oz (198 g)                         centerfire
   Harrell's Rimfire/Air                              8 oz (227 g)                          rimfire
-  Starik/Centra, tube carbone    $\sim$`<!-- -->`{=html}200 à 220 g (ensemble complet)   rimfire ISSF
+  Starik/Centra, tube carbone    $\sim$`<!-- -->`{=html}170 à 200 g (ensemble complet)   rimfire ISSF
 :::
 
 soit $\sim 115$ à 230 g pour un tuner de bouche. Ces chiffres ne
@@ -1286,14 +1286,14 @@ la position du nœud dépend de l'inertie propre du tuner, donc de son
 architecture. Le modèle décrit un ensemble tube à paroi mince, dont le
 rayon de giration découle de la masse installée ($\sim 2{,}8$ cm à 100 g
 et $\sim 5{,}0$ cm à 200 g). Un tel porte-à-faux n'est réalisable
-qu'avec l'architecture à tube (Starik/Centra, tubes de 19 à 36 cm), non
-avec un corps vissé ; la flèche statique ajoutée est négligeable
-(quelques centièmes de millimètre). En revanche **la liaison ne peut
-plus être tenue pour rigide** : l'ensemble tube résonne entre $0{,}7$ et
-$1{,}6$ kHz pour 100 à 200 g portés à 10 à 15 cm sur un tube acier, bien
-au-dessus du mode fondamental ($35$ Hz), mais *dans* la bande des
-modes 3 et 4 qui portent l'accord, ou juste au-dessus
-(section [4.3](#sec:decomposition){reference-type="ref"
+qu'avec l'architecture à tube (Starik/Centra, tubes de 19 ou
+32 cm `\cite{Starik}`{=latex}), non avec un corps vissé ; la flèche
+statique ajoutée est négligeable (quelques centièmes de millimètre). En
+revanche **la liaison ne peut plus être tenue pour rigide** : l'ensemble
+tube résonne entre $0{,}7$ et $1{,}6$ kHz pour 100 à 200 g portés à 10 à
+15 cm sur un tube acier, bien au-dessus du mode fondamental ($35$ Hz),
+mais *dans* la bande des modes 3 et 4 qui portent l'accord, ou juste
+au-dessus (section [4.3](#sec:decomposition){reference-type="ref"
 reference="sec:decomposition"}). Dans la bande qui compte, le tube
 possède donc sa propre dynamique, et le modéliser comme une masse
 ponctuelle affectée d'une inertie devient injustifié : limite **non
@@ -1307,7 +1307,8 @@ testable, non validée.
 
 #### Finesse du réglage.
 
-Les pas relevés sur un tuner Starik/Centra --- porte-poids par crans de
+Les pas relevés lors d'un essai publié d'un tuner
+Starik/Centra `\cite{StarikEssai}`{=latex} --- porte-poids par crans de
 10 mm, réglage fin à 5 tours pour 2,5 mm, soit un pas de 0,5 mm ---
 correspondent, sur la courbe de la
 figure [7](#fig:balayage_position){reference-type="ref"
@@ -1891,6 +1892,15 @@ master, Université du Vermont, 2022,\
 
 R. L. McCoy, *Aerodynamic Characteristics of Caliber .22 Long Rifle
 Match Ammunition*, BRL-MR-3877, Ballistic Research Laboratory, 1990.
+
+Tec-Hro, *Starik carbon tube* (fiche du fabricant : longueurs de 19 et
+32 cm, ensemble d'environ 200 g, consultée en décembre 2026),\
+<https://tec-hro.de/schiesssport/en/barrel-tube/326-starik-carbon-tube.html>.
+
+Warwickshire Armourers Rifle and Pistol Club, *CENTRA 'Starik' Barrel
+Tuner* (essai dans les installations d'Eley : porte-poids par crans de
+10 mm, 5 tours pour 2,5 mm, consulté en décembre 2026),\
+<https://www.warpc.org/?p=394>.
 
 N. M. Newmark, *A Method of Computation for Structural Dynamics*, ASCE
 Journal of the Engineering Mechanics Division, 85(3), pp. 67--94, 1959.

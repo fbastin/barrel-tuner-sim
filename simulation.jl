@@ -59,7 +59,7 @@ include(joinpath(@__DIR__, "beam_element.jl"))
 # -----------------------------------------------------------------------------
 # LONGUEUR DE CANON — CHOIX NON TRANCHÉ, ET IL PÈSE LOURD (constat 2026-07-20).
 # 0,66 m = 26". Or les données de littérature qui CONTRAIGNENT la balistique
-# intérieure de ce fichier (Kolbe/Kenchington, §6) décrivent un canon de 28" :
+# intérieure de ce fichier (Kolbe, A Ballistics Handbook, chap. 6) décrivent un canon de 28" :
 # « sortie du 28" à 2,3 ms ». Le modèle est donc calé sur des données d'une
 # longueur, et tourne à une autre. Personne ne l'avait relevé.
 #
@@ -100,8 +100,8 @@ const ρ_steel   = 7850.0        # Masse volumique acier
 const m_tuner_0 = 0.200
 
 # Inertie PROPRE du tuner autour de son centre de masse. L'architecture retenue
-# est un ENSEMBLE TUBE façon Starik/Centra — l'objet étalé (tubes de 19, 32 ou
-# 36 cm) dans lequel une masse coulisse — et ce n'est pas un choix neutre :
+# est un ENSEMBLE TUBE façon Starik/Centra — l'objet étalé (tubes de 19 ou
+# 32 cm) dans lequel une masse coulisse — et ce n'est pas un choix neutre :
 # c'est la SEULE qui autorise le porte-à-faux de ~10 cm auquel aboutit l'accord
 # au nœud (§6 du wiki), un tuner à corps vissé (Harrell's, Ezell, PMA) n'offrant
 # que quelques millimètres de filetage. Une bague compacte donnerait k ≈ 1,7 cm
@@ -126,7 +126,8 @@ const m_tuner_0 = 0.200
 # k = 5,02 cm à 200 g, soit la valeur nominale antérieure — le cas de référence
 # est donc préservé, seule la DÉPENDANCE en masse change. Contrôle de réalisme
 # non imposé par ce calage : les longueurs dérivées (4,2 cm à 50 g → 33,5 cm à
-# 400 g) couvrent exactement la gamme des tubes Starik réels (19, 32, 36 cm).
+# 400 g) couvrent les deux longueurs du tube Starik (19 et 32 cm ; fiche du
+# fabricant, relue le 2026-12-12 — un « 36 cm » cité jusque-là était sans source).
 #
 # CONVENTION ET SA LIMITE. Faire croître la LONGUEUR avec la masse est la
 # convention de harral_a22lr.jl, retenue ici pour que les deux modèles restent
@@ -473,33 +474,36 @@ end
 # combustion si la question devient critique.
 # -----------------------------------------------------------------------------
 # PARAMÈTRES CONTRAINTS PAR LA LITTÉRATURE (2026-07-19), non ajustés librement.
-# Source : G. Kolbe, « The Ballistics Handbook » (2000), données .22 LR reprises
-# par R. Kenchington (Long Range Rimfire Club) — même auteur que le τ_v de
-# référence, donc cohérent avec le reste de la validation :
-#   • pic de pression à 0,25 ms, après 9,4 mm de trajet
-#   • poudre entièrement brûlée vers 1 pouce de trajet
-#   • vitesse maximale à 19 pouces (~1,5 ms), sortie du 28" à 2,3 ms
-#   • pic ~15 000 psi = 103 MPa  (et NON les 165 MPa de la limite SAAMI, qui
-#     est un maximum admissible et non une valeur de travail — erreur commise
-#     lors du premier calage)
+# Source : G. Kolbe, « A Ballistics Handbook » (Pisces Press, 2000), chap. 6,
+# p. 602-605 — même auteur que le τ_v de référence. Repris d'abord d'une
+# transcription de seconde main, relu dans le livre le 2026-12-12 :
+#   • pic de pression à 0,25 ms, après 0,37" (9,4 mm) de trajet (p. 605) ; la
+#     courbe pression-temps est tirée de données Eley (communication privée)
+#   • poudre entièrement brûlée « after an inch or so » de trajet (p. 602)
+#   • vitesse maximale à 19 pouces (p. 602) ; à 1,5 ms, la balle est vers
+#     18 pouces, où la pression passe sous les 355 psi du frottement (p. 605) ;
+#     sortie du canon de 28" à 2,3 ms (p. 605)
+#   • pic ~15 000 psi = 103 MPa lu sur la courbe (fig. 6.3 ; 15 300 psi
+#     calculés, « in good agreement with measured values », p. 605), et NON les
+#     165 MPa de la limite SAAMI, qui est un maximum admissible et non une
+#     valeur de travail — erreur commise lors du premier calage
 #
-# ATTENTION (2026-07-20) : LA TROISIÈME LIGNE EST INEXPLOITABLE. Vérifiée pour
-# elle-même, elle n'est compatible avec AUCUNE .22 LR à 318 m/s :
-#   • « 19 pouces à 1,5 ms » impose une vitesse MOYENNE de 322 m/s DEPUIS L'ARRÊT,
-#     donc supérieure à la vitesse de bouche simulée. Impossible.
-#   • « sortie du 28" à 2,3 ms » impose une moyenne de 309 m/s, soit 97 % de v₀.
-#     Or le plancher physique absolu — accélération INSTANTANÉE à v₀ — vaut
-#     L/v₀ = 2,24 ms. L'annonce est à +3 % de ce plancher : elle exige une balle
-#     qui atteint sa vitesse finale quasi immédiatement.
-#   • les deux ensemble impliquent un pic en âme > 322 m/s puis une chute à
-#     < 286 m/s à la bouche, soit −11 % sur les 9 derniers pouces, là où la perte
-#     réelle d'une .22 LR se compte en pourcents.
-# Conclusion : ces jalons ont été mal transcrits, ou décrivent un autre couple
-# arme/munition. Le modèle rend 81 % de v₀ en moyenne (régime usuel 60-80 %) :
-# c'est LUI qui est plausible. NE PAS le recalibrer sur ces trois nombres.
-# Les deux premières lignes (pic de pression) restent utilisables et sont, elles,
-# cohérentes en ordre de grandeur ; le modèle y répond mal (pic à 0,135 ms et
-# 2,6 mm contre 0,25 ms et 9,4 mm) — ce désaccord-là est réel et ouvert.
+# LES JALONS DE TEMPS NE S'APPLIQUENT PAS À CE MODÈLE (constat du 2026-07-20,
+# expliqué par la lecture du livre le 2026-12-12). Ils décrivent une autre
+# munition : la courbe de vitesse de Kolbe (fig. 6.2) culmine vers 1 100 ft/s
+# (≈ 335 m/s) et dépasse 900 ft/s dès 3 pouces. Elle est composée de
+# l'équation de Leduc (0-3"), d'une équation de balistique intérieure (3-12")
+# et de vitesses publiées en 1951 (12-28") : ses temps en sont déduits, non
+# mesurés. Rapportés à ce pic, 18" en 1,5 ms font 305 m/s de moyenne (91 %) et
+# 28" en 2,3 ms 309 m/s (92 %) : cohérent chez Kolbe. À 318 m/s, le plancher
+# absolu (accélération instantanée à v₀) vaut déjà L/v₀ = 2,24 ms sur 28".
+# La transcription de seconde main disait « 19 pouces à 1,5 ms », ce qui
+# imposait 322 m/s de moyenne depuis l'arrêt et paraissait impossible : elle
+# fusionnait deux phrases du livre. Le modèle rend 81 % de v₀ en moyenne
+# (régime usuel 60-80 %). NE PAS le recalibrer sur ces temps.
+# Les lignes de pression restent utilisables ; le modèle y répond mal (pic à
+# 0,135 ms et 2,6 mm contre 0,25 ms et 9,4 mm) — ce désaccord-là est réel et
+# ouvert.
 #
 # τ_b = 150 µs place la fin de combustion au bon endroit ; le modèle rend alors
 # un pic de 99 MPa (−3 % sur la cible), et surtout retrouve la STRUCTURE DE
