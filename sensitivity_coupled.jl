@@ -54,7 +54,9 @@
 # avec un bras RÉEL de 25,4 mm. Ce n'était pas une paroi structurelle.
 #
 # (2) Avec un tuner RIGIDE, la meilleure géométrie ATTEINT même la cible à bras
-# physique pour ζ ≲ 0,005 (≲ 0,007 sous Euler-Bernoulli). Mais c'est
+# physique à ζ = 0,003, et la manque de 1 % à 0,005 (≲ 0,007 sous
+# Euler-Bernoulli). Avec le τ_v mesuré par Kolbe (cible 13 % plus basse), elle
+# l'atteint jusqu'à 0,005, et le tube manque encore de 1,2× à 2,3×. Mais c'est
 # l'idéalisation qui l'y aide : une masse
 # ponctuelle déportée transmet à la bouche un moment qu'un tube fléchissant ne
 # transmet pas.
