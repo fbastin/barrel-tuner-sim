@@ -1881,8 +1881,9 @@ cible à 300 yards), d'après R. Constantine, *Incremental Load
 Development Method*, *Precision Shooting Annual*, 1997.
 
 D. Newberry, *The Optimal Charge Weight (OCW) Method* --- groupes de
-trois coups par incréments de charge, à distinguer du *ladder*
-d'Audette.
+trois coups par incréments de charge, tirés en rotation, à distinguer du
+*ladder* d'Audette,\
+<https://www.ocwreloading.com/>.
 
 A. Harral, *Al's 22LR --- Barrel Tuner Analysis* (étude par éléments
 finis d'un tuner de bouche sur carabine benchrest .22 LR, en ligne,
