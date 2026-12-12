@@ -425,18 +425,17 @@ end
 # CE QUE CELA CHANGE DE STATUT. τ_v cesse d'être un paramètre ajusté pour
 # devenir une PRÉDICTION du modèle, donc un test.
 #
-# CHIFFRES CORRIGÉS LE 2026-07-20. Ce bloc annonçait « 8,3 µs/(m/s), soit −6 %
-# contre les 8,8 de Kolbe ». Les deux moitiés de la phrase étaient fausses :
-#   • la valeur : le modèle prédit 7,62 µs/(m/s) à L = 0,66 m, pas 8,3 ;
-#   • l'écart : τ_v DÉPEND DE LA LONGUEUR DE CANON (7,07 à 610 mm ; 7,62 à 660 ;
-#     8,18 à 711 ; 8,74 à 762). Ce n'est pas une constante de cartouche. Or la
-#     longueur sur laquelle Kolbe mesure 8,8 n'est documentée dans AUCUNE de nos
-#     sources. Un pourcentage d'écart n'est donc pas calculable, et le « −6 % »
-#     comme le « −13 % » publiés ailleurs n'ont jamais été établis.
-# Ce qu'on peut dire : à 762 mm le modèle rend 8,74, soit la valeur de Kolbe à
-# 1 % près. Si son banc utilisait un canon long, il n'y a pas d'écart du tout.
-# C'est une hypothèse, pas un résultat — mais elle est testable, et elle rend
-# l'accord PLUS probable que ne le suggérait la formulation précédente.
+# CHIFFRES. Le modèle prédit 7,62 µs/(m/s) à L = 0,66 m (une version de ce bloc
+# annonçait 8,3, soit −6 % : faux). τ_v DÉPEND DE LA LONGUEUR DE CANON (7,07 à
+# 610 mm ; 7,62 à 660 ; 8,18 à 711 ; 8,74 à 762) : ce n'est pas une constante de
+# cartouche. Kolbe a mesuré 8,8 sur un canon de 26 pouces (« The barrel in this
+# case was 26 inches long », dans l'article même qui donne 375 ft/s par ms),
+# c'est-à-dire la longueur de ce modèle : à longueur égale, le modèle est 13 %
+# sous la mesure, et cet écart est établi. Ce bloc affirmait à tort, du
+# 2026-07-20 au 2026-12-12, que cette longueur n'était documentée nulle part.
+# L'écart ne se referme pas en retouchant la balistique intérieure : sur 27
+# combinaisons (volume de chambre, durée de combustion et son exposant), τ_v
+# reste entre 7,59 et 8,24 µs/(m/s).
 #
 # TENSION NON RÉSOLUE. Aucune paramétrisation essayée ne réconcilie le τ_v
 # mesuré avec le pic de pression SAAMI de la .22 LR (165 MPa). Trois formulations

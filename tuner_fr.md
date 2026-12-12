@@ -41,11 +41,12 @@ la cible : les balles rapides en haut, les lentes en bas.
 $h = \tfrac12\,g\,(D/\bar v)^2$ pour une distance $D$ et une vitesse
 initiale $\bar v$, si bien qu'un écart de vitesse $\Delta v$ décale
 l'impact de $|\Delta h| \approx g\,D^2\,\Delta v / \bar v^3$. Pour une
-.22 LR de match ($\bar v \approx 330$ m/s) tirée à $D = 50$ m, une
-dispersion de $30$ fps ($\Delta v \approx 9$ m/s) produit ainsi, par le
-seul temps de vol, une traînée verticale d'environ $6$ mm --- largement
-de quoi ruiner un groupement de match. C'est précisément cette
-dispersion que la compensation positive vise à annuler.
+.22 LR de match ($\bar v \approx 318$ m/s, la vitesse retenue dans tout
+ce document) tirée à $D = 50$ m, une dispersion de $30$ fps
+($\Delta v \approx 9$ m/s) produit ainsi, par le seul temps de vol, une
+traînée verticale d'environ $7$ mm --- largement de quoi ruiner un
+groupement de match. C'est précisément cette dispersion que la
+compensation positive vise à annuler.
 
 #### Ce que cela borne, et pourquoi le gain est contre-intuitif.
 
@@ -75,8 +76,8 @@ vaut toutefois que pour les armes à recul
 ## Le canon vibre comme un diapason
 
 En réalité, lorsque le coup part, le canon ne reste pas immobile : il se
-met à vibrer. L'explosion de la poudre, le recul de l'arme, la course du
-projectile dans le tube et son frottement contre les rayures excitent
+met à vibrer. La combustion de la poudre, le recul de l'arme, la course
+du projectile dans le tube et son frottement contre les rayures excitent
 des oscillations transversales --- c'est-à-dire de bas en haut et de
 gauche à droite --- qui font bouger la bouche du canon de quelques
 centièmes de degré, à la manière d'un diapason qui sonne après un choc.
@@ -111,21 +112,22 @@ bouche :
     bras de levier est grand, plus le couple --- et donc l'amplitude ---
     est important.
 
-Ces deux paramètres n'apparaissent pas dans le réglage du tuner (qui
-agit sur le *rythme* des vibrations, pas sur leur cause), mais ils
-expliquent pourquoi deux carabines de canon identique mais de montage
-différent ne se règlent pas pareil. Ils seront réintroduits formellement
-à la section [3.4](#sec:excitation){reference-type="ref"
+Ces deux paramètres n'apparaissent pas dans le réglage du tuner, qui
+agit sur le *rythme* des vibrations et non sur leur cause : sur deux
+carabines de canon identique mais de montage différent, le tuner trouve
+le même nœud, mais la compensation obtenue n'est pas la même. Ils seront
+réintroduits formellement à la
+section [3.4](#sec:excitation){reference-type="ref"
 reference="sec:excitation"} comme le moment d'excitation $M_0(t)$.
 
 ## Le principe de la compensation positive
 
-L'idée géniale, proposée dès 1901 par
-A. Mallock `\cite{Mallock}`{=latex} et formalisée pour le tir moderne
-par G. Kolbe (Border Barrels) `\cite{Kolbe,KolbeWeb}`{=latex}, est
-d'*exploiter* ces vibrations plutôt que de les subir. Si l'on parvient à
-régler le canon de sorte que la bouche soit en train de *monter* au
-moment précis où la balle en sort, alors :
+L'idée, avancée dès 1901 par A. Mallock `\cite{Mallock}`{=latex} et
+reprise pour le tir moderne par G. Kolbe (Border
+Barrels) `\cite{Kolbe}`{=latex}, est d'*exploiter* ces vibrations plutôt
+que de les subir. Si l'on parvient à régler le canon de sorte que la
+bouche soit en train de *monter* au moment précis où la balle en sort,
+alors :
 
 -   une balle **rapide** sort un peu *en avance* : à ce moment, le canon
     n'a pas encore eu le temps de beaucoup remonter, et la balle est
@@ -157,7 +159,7 @@ se retrouver au même point d’impact en cible.</figcaption>
 
 Pour que ce phénomène se produise, encore faut-il *accorder* les
 vibrations du canon avec le temps de sortie de la balle --- d'où le
-terme *tuner*, qui désigne une masse mobile (typiquement 100 à 400
+terme *tuner*, qui désigne une masse mobile (typiquement 100 à 250
 grammes) fixée à la bouche du canon. En vissant ou en dévissant cette
 masse, le tireur la rapproche ou l'éloigne de la bouche, ce qui modifie
 subtilement la fréquence de vibration du canon. Cela revient à ajuster
@@ -168,10 +170,11 @@ instant tombe pile au moment où la balle moyenne sort.
 Tout changement de munition ou même de lot demande en principe un
 nouveau réglage, puisque la vitesse moyenne --- et donc le temps de
 parcours dans le canon --- change. Les tireurs procèdent typiquement par
-essais successifs (méthode dite du *ladder* ou
-*Audette* `\cite{Audette}`{=latex}) : on tire plusieurs séries en
-changeant la position du tuner d'un cran à chaque fois, et on retient la
-position pour laquelle les groupements se resserrent le plus.
+essais successifs (à la manière du *ladder test*
+d'Audette `\cite{Audette}`{=latex}, qui fait varier la charge de poudre)
+: on tire plusieurs séries en changeant la position du tuner d'un cran à
+chaque fois, et on retient la position pour laquelle les groupements se
+resserrent le plus.
 
 ## Synthèse intuitive
 
@@ -212,11 +215,19 @@ Le reste du document développe la théorie et la simulation :
 -   Section [5](#sec:cinematique){reference-type="ref"
     reference="sec:cinematique"} : critère mathématique de la
     compensation positive, distinction nœud / ventre temporel,
-    confirmation expérimentale de Kolbe et validation par la simulation
-    numérique.
+    confirmation expérimentale de Kolbe, simulation numérique et accord
+    en position.
 
 -   Section [6](#sec:conclusions){reference-type="ref"
     reference="sec:conclusions"} : conclusions pratiques pour le tireur.
+
+-   Section [7](#sec:pcp){reference-type="ref" reference="sec:pcp"} :
+    cas de l'arme à air précomprimée, où l'accord relève d'un autre
+    mécanisme.
+
+-   Annexe [8](#sec:scripts){reference-type="ref"
+    reference="sec:scripts"} : calculs de contrôle qui étayent les
+    chiffres du document.
 
 # Notations et conventions {#sec:notations}
 
@@ -319,24 +330,25 @@ $\psi = \partial y/\partial x$) et l'inertie de rotation
 d'Euler--Bernoulli : $$\label{eq:EB}
         \rho A \,\frac{\partial^2 y}{\partial t^2} \;+\; \frac{\partial^2}{\partial x^2}\!\left(EI \,\frac{\partial^2 y}{\partial x^2}\right) \;=\; q(x,t).$$
 
-La poutre de Timoshenko est celle du simulateur depuis le 10 décembre
-2026 ; jusque-là, le canon y était une poutre d'Euler--Bernoulli
-[\[eq:EB\]](#eq:EB){reference-type="eqref" reference="eq:EB"}, dont les
-sections planes restent normales à la fibre neutre. Cette hypothèse
-reste raisonnable pour les premiers modes tant que
+La poutre de Timoshenko est celle du simulateur. La poutre
+d'Euler--Bernoulli [\[eq:EB\]](#eq:EB){reference-type="eqref"
+reference="eq:EB"}, dont les sections planes restent normales à la fibre
+neutre, reste raisonnable pour les premiers modes tant que
 $L/D_\text{ext} \gtrsim 20$ (ici $27{,}5$), mais elle l'est moins pour
 les modes 3 et 4, qui portent l'accord
 (section [4.3](#sec:decomposition){reference-type="ref"
 reference="sec:decomposition"}) et dont la demi-longueur d'onde ne fait
-plus que quelques diamètres. Le contrôle `timoshenko_check.jl` chiffre
-l'écart : la poutre de Timoshenko abaisse de $0{,}9$ à $1{,}4\,\%$ la
-fréquence du mode 3, de $1{,}7$ à $2{,}5\,\%$ celle du mode 4 et de
-$2{,}6$ à $3{,}9\,\%$ celle du mode 5. C'est peu en fréquence, mais la
-balle voit le mode 4 accomplir plus de deux cycles et demi avant de
-sortir : le décalage de phase qui en résulte rapproche de la bouche
-d'une quinzaine de millimètres l'optimum du balayage en porte-à-faux (de
-$115$ à $100$ mm à 100 g, de $65$ à $50$ mm à 200 g) et d'une dizaine le
-nœud (section [5.6](#sec:position){reference-type="ref"
+plus que quelques diamètres. Un calcul de contrôle
+(annexe [8](#sec:scripts){reference-type="ref" reference="sec:scripts"})
+chiffre l'écart : la poutre de Timoshenko abaisse de $0{,}9$ à
+$1{,}4\,\%$ la fréquence du mode 3, de $1{,}7$ à $2{,}5\,\%$ celle du
+mode 4 et de $2{,}6$ à $3{,}9\,\%$ celle du mode 5. C'est peu en
+fréquence, mais la balle voit le mode 4 accomplir plus de deux cycles et
+demi avant de sortir : avec la poutre d'Euler--Bernoulli, le décalage de
+phase qui en résulterait placerait l'optimum du balayage en porte-à-faux
+une quinzaine de millimètres plus loin de la bouche ($115$ au lieu de
+$100$ mm à 100 g, $65$ au lieu de $50$ mm à 200 g), et le nœud une
+dizaine (section [5.6](#sec:position){reference-type="ref"
 reference="sec:position"}). Le même contrôle confronte le modèle à une
 référence indépendante (400 éléments linéaires, 40 modes) : leurs
 balayages diffèrent de moins de $0{,}04$ MOA/ms ; quand $\kappa$ varie
@@ -352,11 +364,13 @@ balayages.
 <figcaption>Modèle du canon : poutre de Timoshenko encastrée à la
 culasse (<span class="math inline"><em>x</em> = 0</span>), libre à la
 bouche (<span class="math inline"><em>x</em> = <em>L</em></span>),
-portant à son extrémité une masse ponctuelle et son inertie de rotation
-<span
+portant à son extrémité une masse et son inertie de rotation <span
 class="math inline">(<em>m</em><sub><em>t</em></sub>,<em>J</em><sub><em>t</em></sub>)</span>
-représentant le tuner. La courbe pointillée illustre une déflexion
-transverse <span
+représentant le tuner, déportée d’une distance <span
+class="math inline"><em>d</em></span> dans le réglage en position
+(section <a href="#sec:position" data-reference-type="ref"
+data-reference="sec:position">5.6</a>). La courbe pointillée illustre
+une déflexion transverse <span
 class="math inline"><em>y</em>(<em>x</em>,<em>t</em>)</span>.</figcaption>
 </figure>
 
@@ -429,9 +443,11 @@ $$^e \;=\; \frac{\rho A L_e}{(1+\Phi)^2}
         r_1 &= \tfrac{6}{5}, & r_2 &= \big(\tfrac{1}{10} - \tfrac{1}{2}\Phi\big)L_e, \\
         r_3 &= \big(\tfrac{2}{15} + \tfrac{1}{6}\Phi + \tfrac{1}{3}\Phi^2\big)L_e^2, & r_4 &= \big(-\tfrac{1}{30} - \tfrac{1}{6}\Phi + \tfrac{1}{6}\Phi^2\big)L_e^2.
     
-\end{aligned}$$ Le contrôle `timoshenko_check.jl` retrouve ces formes
-fermées en intégrant les fonctions de forme (écart relatif de
-$5 \times 10^{-12}$ sur la raideur, $2 \times 10^{-16}$ sur la masse).
+\end{aligned}$$ Le calcul de contrôle
+(annexe [8](#sec:scripts){reference-type="ref" reference="sec:scripts"})
+retrouve ces formes fermées en intégrant les fonctions de forme (écart
+relatif de $5 \times 10^{-12}$ sur la raideur, $2 \times 10^{-16}$ sur
+la masse).
 
 À $\Phi = 0$ et $\rho I = 0$, l'élément redevient exactement celui
 d'Euler--Bernoulli : $\psi$ se confond avec la pente $y'$ et
@@ -455,9 +471,10 @@ et masse deviennent alors $$^e_{\Phi=0} \;=\; \frac{EI}{L_e^3}
             22L_e  & 4L_e^2 & 13L_e  & -3L_e^2 \\
             54     & 13L_e  & 156    & -22L_e \\
             -13L_e & -3L_e^2 & -22L_e & 4L_e^2
-        \end{bmatrix}.$$ C'est ce cas limite, le modèle du simulateur
-jusqu'au 10 décembre 2026, que les scripts rétablissent pour comparer
-les deux théories.
+        \end{bmatrix}.$$ C'est ce cas limite que rétablit le calcul de
+contrôle pour comparer les deux théories
+(annexe [8](#sec:scripts){reference-type="ref"
+reference="sec:scripts"}).
 
 Le vecteur de chargement nodal s'obtient par
 $\mathbf{f}_e = \int_0^{L_e} q\,\mathbf{N}_y^{\!\top}\,\mathrm{d}\xi$ :
@@ -468,7 +485,7 @@ rotation de la section. Une charge uniforme donne le même vecteur nodal
 que sous Euler--Bernoulli,
 $q L_e\,(\tfrac12,\ \tfrac{L_e}{12},\ \tfrac12,\ -\tfrac{L_e}{12})^\top$.
 
-## Assemblage, conditions aux limites et intégration du tuner
+## Assemblage, conditions aux limites et intégration du tuner {#sec:assemblage}
 
 Les matrices globales $[K]$ et $[M]$ de taille $2(N+1) \times 2(N+1)$
 sont assemblées par sommation des contributions élémentaires sur les
@@ -477,23 +494,28 @@ $y(0,t)=0$ et $\theta(0,t)=0$ : on supprime les deux premières lignes et
 colonnes du système, ce qui définit les sous-matrices actives $[K]_a$ et
 $[M]_a$.
 
-L'ajout du tuner à la bouche (dernier nœud d'indice $N+1$) se traduit
-par l'addition de sa masse $m_t$ sur le degré de liberté de translation
-et de son moment d'inertie $J_t$ (calculé autour de l'axe
-perpendiculaire à l'axe du canon, dans le plan de vibration) sur le
-degré de rotation : $$_a \;\longleftarrow\; [M]_a \;+\;
+Le tuner monté à la bouche (dernier nœud, d'indice $N+1$) ajoute sa
+masse $m_t$ au degré de liberté de translation et son moment d'inertie
+$J_t$ (autour de l'axe perpendiculaire à l'axe du canon, dans le plan de
+vibration) au degré de rotation : $$_a \;\longleftarrow\; [M]_a \;+\;
         \underbrace{\begin{bmatrix}
                 & \mathbf{0} & \\[2pt]
                 \mathbf{0} & m_t & 0 \\[2pt]
                 & 0 & J_t
-        \end{bmatrix}}_{\text{aux d.d.l. de la bouche}}.$$ Si le tuner
-est modélisé comme un cylindre de masse $m_t$, de rayon $R_t$ et de
-longueur $\ell_t$, son moment d'inertie autour de l'axe transverse
-passant par son centre de gravité vaut
-$J_t = m_t\,(3R_t^2 + \ell_t^2)/12$ ; un décalage $d$ entre le centre de
-gravité du tuner et la bouche introduit un terme additionnel $m_t d^2$
-(théorème d'Huygens) ainsi qu'un couplage masse--rotation $m_t d$ qu'il
-convient de prendre en compte pour un tuner long et déporté.
+        \end{bmatrix}}_{\text{aux d.d.l. de la bouche}}.$$ Le simulateur
+représente le tuner par un tube d'acier à paroi mince, de 40 mm de
+diamètre et 1,25 mm d'épaisseur, dont la longueur $\ell_t$ découle de la
+masse installée. Pour des rayons extérieur et intérieur $R_e$ et $R_i$,
+son moment d'inertie autour de l'axe transverse passant par son centre
+de gravité vaut $J_t = m_t\,\big(3(R_e^2 + R_i^2) + \ell_t^2\big)/12$,
+soit un rayon de giration de $2{,}8$ cm à 100 g et de $5{,}0$ cm à
+200 g. Déporté d'une distance $d$ devant la bouche, le tuner ajoute en
+outre un terme $m_t d^2$ (théorème d'Huygens) et un couplage
+masse--rotation $m_t d$ : c'est ce porte-à-faux qui sert de variable de
+réglage (section [5.6](#sec:position){reference-type="ref"
+reference="sec:position"},
+équation [\[eq:masse_deportee\]](#eq:masse_deportee){reference-type="eqref"
+reference="eq:masse_deportee"}).
 
 ## Modélisation de l'excitation dynamique {#sec:excitation}
 
@@ -503,30 +525,27 @@ amplitude et en bande spectrale :
 #### (a) Pression des gaz et recul.
 
 La pression $p(t)$ dans la chambre engendre une force longitudinale
-appliquée à la culasse. Si l'arme est tenue de manière non parfaitement
-symétrique (ce qui est toujours le cas), cette force induit un moment
+$p(t)\,A_\text{bore}$ sur la culasse. Comme la ligne de l'âme ne passe
+pas par le centre de gravité de l'arme, cette force induit un moment
 transverse $M_0(t)$ à la base du canon. Appliqué au nœud d'encastrement
 même, un couple ne ferait rien ; le modèle l'applique à l'abscisse fixe
 $x_M = L/20$, réparti sur les nœuds par les fonctions de forme de la
-rotation $\mathbf{N}_\psi$ (les dérivées des fonctions d'Hermite sous
-Euler--Bernoulli), si bien que la réponse converge quand on raffine le
-maillage (jusqu'au 10 décembre 2026, il l'appliquait au premier nœud
-libre, à $L/N$ de la culasse, et la réponse variait presque en $1/N$
-(tuner de 200 g sans porte-à-faux, poutre d'Euler--Bernoulli) :
-$-0{,}43$, $-0{,}24$ et $-0{,}14$ MOA/ms à 10, 20 et 40 éléments ;
-appliquée à $L/20$, elle valait $-0{,}33$, $-0{,}24$, $-0{,}23$ et
-$-0{,}23$ à 10, 20, 40 et 80 éléments ; sous la poutre de Timoshenko,
-elle vaut $+2{,}34$, $+2{,}53$, $+2{,}56$ et $+2{,}57$). Ce point
-d'application fait partie de l'excitation effective, comme
-$h_\text{offset}$ : ce n'est pas une cote de l'arme. On modélise
-typiquement $p(t)$ par un profil de Pierret ou un ajustement gaussien
-sur les courbes pression-temps mesurées, d'amplitude pic
-$p_{\max} \sim 200$ MPa pour la .22 LR et de durée caractéristique
-$\sim 0{,}5$ ms.
+rotation $\mathbf{N}_\psi$, si bien que la réponse converge quand on
+raffine le maillage : pour un tuner de 200 g sans porte-à-faux,
+$\dot\theta(L,t_b)$ vaut $+2{,}34$, $+2{,}53$, $+2{,}56$ et
+$+2{,}57$ MOA/ms à 10, 20, 40 et 80 éléments, alors qu'un couple
+appliqué au premier nœud libre, à $L/N$ de la culasse, donnerait une
+réponse variant presque en $1/N$. Ce point d'application fait partie de
+l'excitation effective, comme $h_\text{offset}$ : ce n'est pas une cote
+de l'arme. La pression n'est pas un profil imposé : elle découle de la
+balistique intérieure couplée du paragraphe (d). Elle culmine à
+$\sim 99$ MPa, $0{,}135$ ms après le début de la combustion, quand la
+balle n'a parcouru que $2{,}6$ mm, et sa largeur à mi-hauteur est de
+$0{,}2$ ms.
 
-Physiquement, ce moment n'est pas un artefact d'asymétrie de tenue : il
-existe même pour une arme tenue idéalement, car la *ligne de l'âme est
-décalée du centre de gravité* de l'arme. Suivant la modélisation de
+Ce moment ne doit rien à une asymétrie de tenue : il existe même pour
+une arme tenue idéalement, parce que la *ligne de l'âme est décalée du
+centre de gravité* de l'arme. Suivant la modélisation de
 Kolbe `\cite{KolbeSim}`{=latex}, l'arme libre de masse $m_r$ recule et
 tourne autour de son centre de gravité, situé à une distance
 $h_\text{cg}$ *sous* l'axe de l'âme ; la force de recul
@@ -543,39 +562,41 @@ factorisant sa dépendance, $$\label{eq:hoffset_phys}
 où la *seule* constante $h_\text{offset}^\text{réf}$ est fixée une fois
 pour toutes pour l'arme de référence ($m_r^\text{réf} = 5$ kg,
 $h_\text{cg}^\text{réf} = 25{,}4$ mm --- les valeurs par défaut du
-simulateur de Kolbe, non une mesure), et bornée par la mesure
-d'excitation de Vaughn `\cite{Vaughn}`{=latex}
-(section [5.5](#sec:validation_num){reference-type="ref"
-reference="sec:validation_num"}). Au lieu de recalibrer pour chaque
-arme, on *prédit* alors la dépendance à deux grandeurs mesurables sur
-l'arme réelle --- le poids total $m_r$ (aisé à peser) et la distance
-$h_\text{cg}$ de l'âme au centre de gravité (plus délicate, déterminée
-par équilibrage) : monter le même canon sur une arme plus légère, ou
-dont l'âme est plus haut placée au-dessus du centre de gravité, amplifie
-les vibrations. Comme $h_\text{offset}$ ne fait que multiplier la
-réponse, le nœud ($\theta(t_b)=0$) reste au même réglage du tuner (à
-200 g, 78,5 mm pour $h_\text{offset}$ multiplié par 0,8, 1 ou 1,25) :
-c'est la compensation obtenue, $\dot\theta(t_b)$ au nœud, qui change
-dans le même rapport.
+simulateur de Kolbe, non une mesure), et dont la
+section [5.5](#sec:validation_num){reference-type="ref"
+reference="sec:validation_num"} confronte la valeur à la mesure
+d'excitation de Vaughn `\cite{Vaughn}`{=latex}. Au lieu de recalibrer
+pour chaque arme, on *prédit* alors la dépendance à deux grandeurs
+mesurables sur l'arme réelle --- le poids total $m_r$ (aisé à peser) et
+la distance $h_\text{cg}$ de l'âme au centre de gravité (plus délicate,
+déterminée par équilibrage) : monter le même canon sur une arme plus
+légère, ou dont l'âme est plus haut placée au-dessus du centre de
+gravité, amplifie les vibrations. Comme $h_\text{offset}$ ne fait que
+multiplier la réponse, le nœud ($\theta(t_b)=0$) reste au même réglage
+du tuner (à 200 g, 78,5 mm pour $h_\text{offset}$ multiplié par 0,8, 1
+ou 1,25) : c'est la compensation obtenue, $\dot\theta(t_b)$ au nœud, qui
+change dans le même rapport.
 
 #### (a$'$) Conditions aux limites : encastrement *vs* action souple.
 
 Le modèle ci-dessus suppose un encastrement parfait à la culasse
-($y(0)=0,\ \theta(0)=0$). C'est une idéalisation :
-Kolbe `\cite{KolbeSim}`{=latex} préfère ne *pas* bloquer la base et
-représente la souplesse de la boîte de culasse par un tronçon
-supplémentaire de poutre ($\sim 100$ mm de long, $\sim 38$ mm de
-diamètre, alésage $\sim 25$ mm) ajouté à l'arrière, l'ensemble reculant
-*librement* dans l'espace (hypothèse *free recoil*, bien approchée par
-un tir au sac mais mise en défaut si une arme légère est fermement
-épaulée). Notre encastrement rigide surestime donc légèrement la
-fréquence fondamentale et ignore le mouvement de corps rigide du recul ;
-il reste néanmoins pertinent pour l'*angle relatif* de bouche
-$\theta(L,t)$, seule grandeur qui pilote la compensation
-(cf. section [5](#sec:cinematique){reference-type="ref"
-reference="sec:cinematique"}), et simplifie l'analyse modale. Le
-raffinement « action souple » constitue l'extension naturelle pour un
-travail quantitatif sur arme réelle.
+($y(0)=0,\ \theta(0)=0$). C'est une idéalisation.
+Kolbe `\cite{KolbeSim}`{=latex} ne bloque pas la base : il représente la
+souplesse de la boîte de culasse par un tronçon de poutre ajouté à
+l'arrière (100 mm de long, 38 mm de diamètre, alésage de 25,4 mm) et
+laisse l'ensemble reculer librement, hypothèse qu'il juge bien approchée
+par un tir au sac et mise en défaut si l'arme est fermement tenue ou
+épaulée. L'encastrement rigide surestime donc les fréquences : un
+ressort de torsion à la culasse, de raideur choisie
+($1{,}08 \times 10^4$ N m/rad) pour reproduire le rapport $f_2/f_1$
+mesuré par O'Neil `\cite{ONeil}`{=latex}, abaisse le fondamental de 40 à
+24 Hz et le mode 2 de 249 à 193 Hz. Cette mesure étant jugée
+insuffisamment résolue par son auteur même, le simulateur garde
+l'encastrement rigide par défaut. L'encastrement ignore aussi la
+rotation de l'arme sous le recul ; la
+section [5.5](#sec:validation_num){reference-type="ref"
+reference="sec:validation_num"} chiffre ce qu'elle change, à l'aide de
+modèles qui la contiennent.
 
 #### (b) Charge mobile du projectile (effet de poids).
 
@@ -592,29 +613,39 @@ d'arme : les forces que la paroi exerce sur la balle pour lui faire
 suivre l'âme en mouvement, $m_p(\ddot w + 2v\,\dot w' + v^2 w'')$ en
 $x_p$, et l'effet Bourdon, par lequel la pression pousse vers
 l'extérieur la paroi d'une âme courbée, comme une compression $p\,A_b$
-de la culasse au culot. Le contrôle `bourdon_check.jl` les rétablit :
-ils modifient $\dot\theta(L,t_b)$ de moins de $0{,}1$ MOA/ms et
+de la culasse au culot. Un calcul de contrôle les rétablit
+(annexe [8](#sec:scripts){reference-type="ref" reference="sec:scripts"})
+: ils modifient $\dot\theta(L,t_b)$ de moins de $0{,}1$ MOA/ms et
 déplacent l'optimum de moins d'un demi-millimètre. Au pic de pression,
 la balle n'a parcouru que $2{,}6$ mm, et la colonne sous pression ne
 couvre que le pied du canon, où l'encastrement annule presque la pente
 des modes.
 
-#### (c) Couple gyroscopique des rayures.
+#### (c) Couple de torsion des rayures.
 
-L'accélération angulaire imprimée par les rayures transmet un couple
-réactif au canon, modélisable comme un moment réparti proportionnel à
-$\dot v(x_p)$. Ce couple s'exerce autour de l'axe de l'âme : il tord le
-canon sans le fléchir dans le plan vertical, et le modèle, plan, ne le
-retient pas.
+En imprimant à la balle sa rotation, les rayures reçoivent un couple de
+réaction, appliqué au droit de la balle et proportionnel à son
+accélération $\dot v(x_p)$. Ce couple s'exerce autour de l'axe de l'âme
+: il tord le canon sans le fléchir dans le plan vertical, et le modèle,
+plan, ne le retient pas.
 
 #### (d) Position du projectile.
 
-La cinématique interne $x_p(t)$ est obtenue par intégration de
-l'équation de l'écoulement interne :
-$$m_p\,\ddot x_p \;=\; p(t)\, A_b \;-\; F_\text{frot}(x_p, \dot x_p),$$
-où $A_b$ est la section utile du tube et $F_\text{frot}$ la résistance
-d'engagement. Le temps de sortie $t_b$ vérifie $x_p(t_b) = L$ ; pour la
-.22 LR Match dans un canon de 26\", $t_b \approx 1{,}5$ à $1{,}7$ ms.
+La cinématique interne $x_p(t)$ est obtenue en intégrant l'équation du
+mouvement de la balle sous la poussée des gaz :
+$$m_\text{eff}(t)\,\ddot x_p \;=\; p(t)\, A_b, \qquad p(t) \;=\; \frac{f\omega\, z(t)}{V_0 + A_b\, x_p(t)},$$
+où $A_b$ est la section de l'âme, $z(t)$ la fraction de poudre brûlée
+(loi de combustion de temps caractéristique 150 $\mu$s), $f\omega$
+l'impétus de la charge, seul paramètre d'échelle, calé pour rendre la
+vitesse de bouche, $V_0$ le volume initial de la chambre, et
+$m_\text{eff} = m_p + \omega z/3$ la masse de la balle augmentée d'un
+tiers des gaz brûlés (approximation de Lagrange). Le modèle ne contient
+pas de terme de frottement. La pression et la course de la balle sont
+ainsi liées par construction : l'impulsion que les gaz transmettent à la
+culasse est celle qui accélère la balle. Le temps de sortie $t_b$
+vérifie $x_p(t_b) = L$ ; il ne peut descendre sous $L/v_0 = 2{,}08$ ms,
+temps d'une balle qui atteindrait d'emblée sa vitesse de bouche, et le
+modèle donne $t_b = 2{,}57$ ms.
 
 ## Schéma d'intégration temporelle de Newmark--$\beta$
 
@@ -732,8 +763,9 @@ Deux conclusions importantes en découlent :
 
 Ces propriétés fondent le mécanisme d'accord : en déplaçant la position
 d'une masse mobile (ou en empilant des masselottes), le tireur balaye
-continûment les fréquences propres du canon --- de quelques pour cent
-pour le fondamental, de $20$ à $30\,\%$ pour les modes 3 et 4.
+continûment les fréquences propres du canon : sur la course d'un tuner
+de 100 g, de $7\,\%$ pour le fondamental, d'un quart environ pour les
+modes 2 à 4.
 
 ## Décomposition modale et réponse en régime transitoire {#sec:decomposition}
 
@@ -742,11 +774,10 @@ masse, $\{u(t)\} = \sum_n q_n(t)\{\phi_n\}$, l'équation
 [\[eq:dynsemi\]](#eq:dynsemi){reference-type="eqref"
 reference="eq:dynsemi"} se découple en
 $$\ddot q_n(t) + 2\zeta_n \omega_n\, \dot q_n(t) + \omega_n^2\, q_n(t) \;=\; f_n(t),\quad f_n(t) = \{\phi_n\}^{\!\top}\{F(t)\}.$$
-Pour une excitation impulsionnelle (la signature pression+projectile
-s'apparente à une impulsion de quelques centaines de microsecondes),
-chaque mode démarre un régime oscillatoire libre. La réponse globale à
-la bouche en rotation est alors
-$$\theta(L,t) \;=\; \sum_n \phi_n^{\theta(L)}\, q_n(t),$$ où
+Pour une excitation impulsionnelle (la pression retombe à mi-hauteur en
+$0{,}2$ ms, bien avant la sortie de la balle), chaque mode démarre un
+régime oscillatoire libre. La réponse globale à la bouche en rotation
+est alors $$\theta(L,t) \;=\; \sum_n \phi_n^{\theta(L)}\, q_n(t),$$ où
 $\phi_n^{\theta(L)}$ est la composante de rotation du mode $n$ au nœud
 de bouche. Le premier mode domine le *déplacement* de bouche, mais il ne
 porte pas l'accord : la balle sort après un dixième de son cycle
@@ -754,8 +785,9 @@ porte pas l'accord : la balle sort après un dixième de son cycle
 phase de sortie que d'un centième de cycle. L'amortissement de Rayleigh
 étant proportionnel, la décomposition est exacte : la somme des
 contributions modales, intégrées chacune par le même schéma, redonne
-$\dot\theta(L,t_b)$ à $10^{-10}$ MOA/ms près (script
-`modal_decomposition.jl`). Sur les balayages de la
+$\dot\theta(L,t_b)$ à $10^{-10}$ MOA/ms près
+(annexe [8](#sec:scripts){reference-type="ref"
+reference="sec:scripts"}). Sur les balayages de la
 section [5.6](#sec:position){reference-type="ref"
 reference="sec:position"}, les modes 3 et 4 --- vers 0,5 et 1 kHz une
 fois le tuner monté, que la balle voit $1{,}38$ et $2{,}6$ fois avant de
@@ -765,13 +797,11 @@ en porte-à-faux à 100 g, le mode 5 apportant $13$ et $5\,\%$. À 200 g,
 le partage est moins net : le mode 4 porte à lui seul $92\,\%$ du
 débattement, mais le mode 3 en retranche $36\,\%$, et les modes 2 et 5
 en apportent $23$ et $22\,\%$ ; les modes 3 et 4 n'en portent plus
-ensemble que $56\,\%$ (jusqu'au 10 décembre 2026, sous la poutre
-d'Euler--Bernoulli : $85$ à $105\,\%$ sur les trois balayages, le mode 5
-apportant jusqu'à $17\,\%$). Le fondamental et les modes 6 et suivants
-restent sous $1{,}5\,\%$ chacun. La course du tuner abaisse les modes 3
-et 4 de $29$ et $25\,\%$ (100 g), ce qui recule leur phase de sortie
-d'un demi-cycle et de $0{,}81$ cycle : de quoi faire basculer la bouche
-d'un extrême à l'autre.
+ensemble que $56\,\%$. Le fondamental et les modes 6 et suivants restent
+sous $1{,}5\,\%$ chacun. La course du tuner abaisse les modes 3 et 4 de
+$29$ et $25\,\%$ (100 g), ce qui recule leur phase de sortie d'un
+demi-cycle et de $0{,}81$ cycle : de quoi faire basculer la bouche d'un
+extrême à l'autre.
 
 Ce partage tient à l'amortissement *supposé* autant qu'au canon. Fixé à
 $\zeta = 1\,\%$ sur les modes 1 et 2, l'amortissement de Rayleigh croît
@@ -785,12 +815,12 @@ chiffre l'un et l'autre cas.
 
 #### Régime transitoire, et non onde stationnaire établie.
 
-Une mise en garde s'impose, dont Kolbe `\cite{KolbeSim}`{=latex} fait le
-cœur de son argumentaire : il est tentant de représenter « la façon dont
-vibre un canon » par les *solutions analytiques en ondes stationnaires*
-de l'équation des poutres. Or ces ondes ne se forment *pas* pendant la
-fenêtre utile. Leur vitesse de phase est trop faible pour qu'un régime
-stationnaire ait le temps de s'établir sur la durée
+Une mise en garde s'impose, que Kolbe `\cite{KolbeSim}`{=latex} formule
+pour justifier un modèle numérique : il est tentant de représenter « la
+façon dont vibre un canon » par les *solutions analytiques en ondes
+stationnaires* de l'équation des poutres. Or ces ondes ne se forment
+*pas* pendant la fenêtre utile. Leur vitesse de phase est trop faible
+pour qu'un régime stationnaire ait le temps de s'établir sur la durée
 $t_b \approx 1$--$3$ ms du passage de la balle : à cet instant, le canon
 est encore dans la *réponse transitoire* au moment impulsionnel de
 recul, et non dans un régime périodique installé. C'est précisément
@@ -829,17 +859,25 @@ cumulés :
     trajectoire tendue, la chute sous la ligne de visée s'écrit
     $h_\text{bal}(v_0) \simeq g D^2/(2 v_0^2)$, d'où $$\label{eq:dhbal}
                 \frac{\partial h_\text{bal}}{\partial v_0} \;\simeq\; -\,\frac{g D^2}{v_0^3} \;<\;0.$$
-    Numériquement, à $D=50$ m et $v_0 \approx 318$ m/s (1043 ft/s, Eley
+    Numériquement, à $D=50$ m et $v_0 \approx 318$ m/s (1 043 ft/s, Eley
     Tenex),
     $\partial h_\text{bal}/\partial v_0 \approx -0{,}76$ mm/(m/s), soit
-    $-0{,}016$ MOA par ft/s : exactement le nombre calculé par
-    Kolbe `\cite{Kolbe}`{=latex} à partir d'un solveur de trajectoire
-    balistique. Le choix de $v_0$ importe et doit rester *cohérent* avec
-    la munition sur laquelle $\tau_v$ a été mesuré (Eley Tenex,
-    cf. ci-dessous) : à $v_0 = 308$ m/s on obtiendrait $-0{,}0176$ MOA
-    par ft/s, soit 10 % de trop, et l'écart se propagerait jusqu'au
-    critère [\[eq:dthetaopt\]](#eq:dthetaopt){reference-type="eqref"
-    reference="eq:dthetaopt"}.
+    $-0{,}016$ MOA par ft/s. C'est le chiffre que
+    Kolbe `\cite{Kolbe}`{=latex} tire de son logiciel de trajectoire
+    (hausses de 9,3 et 8,5 MOA à 1 010 et 1 060 ft/s) ; mais la vitesse
+    de 318 m/s du modèle a été choisie pour le retrouver, si bien que
+    cet accord fixe $v_0$ plutôt qu'il ne vérifie la formule. La
+    traînée, que celle-ci néglige, ne la change guère à cette vitesse :
+    avec le coefficient de traînée de l'Eley Tenex mesuré au
+    BRL `\cite{McCoy}`{=latex}, la sensibilité vaut $-0{,}75$ mm/(m/s),
+    environ 2 % de moins, car près de Mach 0,93 la traînée croît assez
+    vite avec la vitesse pour que les balles rapides perdent davantage.
+    Elle varie en revanche comme $1/v_0^3$ : à $v_0 = 308$ m/s, on
+    obtiendrait $-0{,}0176$ MOA par ft/s, 10 % de plus, et l'écart se
+    propagerait jusqu'au critère
+    [\[eq:dthetaopt\]](#eq:dthetaopt){reference-type="eqref"
+    reference="eq:dthetaopt"}. La valeur de $v_0$ doit donc rester
+    cohérente avec la munition de référence.
 
 2.  *Décalage du temps de sortie.* La cinématique interne couple $t_b$
     et $v_0$ : à la limite, $t_b \propto 1/v_0$ donne
@@ -849,11 +887,15 @@ cumulés :
     rapport cinématique. On notera donc
     $$\tau_v \;\equiv\; -\,\frac{\partial t_b}{\partial v_0} \;>\; 0,$$
     quantité directement mesurable à l'aide d'un chronographe couplé à
-    un capteur de sortie de bouche. Kolbe
-    rapporte `\cite{Kolbe}`{=latex}, pour Eley Tenex en canon de 26\",
+    un capteur de sortie de bouche. Kolbe `\cite{Kolbe}`{=latex} l'a
+    mesurée pour l'Eley Tenex dans un canon de 26 pouces ; ses données
+    sont, dit-il, bruitées, mais la tendance est nette :
     $$\tau_v \;\approx\; \frac{1\ \text{ms}}{375\ \text{ft/s}} \;=\; \frac{1\ \text{ms}}{114\ \text{m/s}} \;\approx\; 8{,}8\ \mu\text{s\,/\,(m/s)},$$
-    et avance que cette valeur est, à $\pm 10\,\%$ près, une constante
-    pour les canons rimfire de plus de 6 pouces.
+    Il avance, sans l'avoir mesuré sur d'autres longueurs, que cette
+    valeur pourrait être une constante pour les canons rimfire de plus
+    de six pouces environ ; le modèle la fait au contraire dépendre de
+    la longueur (section [5.5](#sec:validation_num){reference-type="ref"
+    reference="sec:validation_num"}).
 
 La condition de compensation positive impose l'égalité des deux
 contributions en cible : $$\label{eq:compensation}
@@ -869,23 +911,21 @@ $\dot\theta_\text{out}^\star$ positif : la bouche doit donc se relever
 ($\dot\theta>0$) au moment du départ du coup.* Numériquement, avec
 $D=50$ m, $v_0 = 318$ m/s et $\tau_v = 8{,}8\,\mu$s/(m/s) :
 $$\dot\theta_\text{out}^\star \;\approx\; 1{,}73\ \text{mrad/ms} \;\approx\; 5{,}96\ \text{MOA/ms},$$
-à comparer aux $6{,}0$ MOA/ms mesurés expérimentalement par Kolbe :
-*l'accord est meilleur que* $1\,\%$. **Cet accord vaut pour les chiffres
-de Kolbe, non pour ceux du modèle** : il confronte la formule alimentée
-par le $\tau_v$ *mesuré* ($8{,}8$) au $6{,}0$ *mesuré* au banc, deux
-chemins indépendants qui se recoupent. Le simulateur, lui, prédit
-$\tau_v = 7{,}6$, et la même formule lui rend alors $6{,}88$ MOA/ms.
-Notons enfin que $\tau_v$ dépend de la longueur du canon ($7{,}07$ à
-$610$ mm, $8{,}74$ à $762$ mm) : ce n'est pas une constante de
-cartouche, et la longueur sur laquelle Kolbe a mesuré $8{,}8$ n'est
-documentée dans aucune de nos sources. Ce n'est pas fortuit --- les deux
-chemins sont indépendants. Kolbe multiplie sa chute naturelle mesurée
-($0{,}016$ MOA par ft/s) par sa sensibilité de temps de sortie ($375$
-ft/s par ms) ; nous partons de la cinématique balistique
-[\[eq:dhbal\]](#eq:dhbal){reference-type="eqref" reference="eq:dhbal"}
-et de $\tau_v$. Que les deux convergent à $1\,\%$ près valide la chaîne
-de raisonnement, à condition de garder $v_0$ cohérent avec la munition
-de référence.
+C'est, à l'arrondi près, le taux de $6{,}0$ MOA/ms que Kolbe obtient en
+multipliant sa chute balistique ($0{,}016$ MOA par ft/s) par son
+$\tau_v$ ($375$ ft/s par ms). Ce n'est pas une vérification indépendante
+: les deux calculs partagent le même $\tau_v$ mesuré, et la même chute,
+puisque $v_0$ a été choisi pour la retrouver. La confirmation
+expérimentale est ailleurs : Kolbe a accordé un canon jusqu'à lire ce
+taux à la sortie, et ses groupements sont devenus ronds
+(section [5.4](#sec:kolbe_exp){reference-type="ref"
+reference="sec:kolbe_exp"}). Le simulateur, lui, prédit
+$\tau_v = 7{,}62\ \mu$s/(m/s) à la même longueur de 26 pouces, 13 % de
+moins que Kolbe, et la même formule lui rend $6{,}88$ MOA/ms : c'est la
+cible *dérivée* retenue dans la suite, celle qui est cohérente avec la
+cinématique du modèle. L'écart entre les deux $\tau_v$ est discuté en
+section [5.5](#sec:validation_num){reference-type="ref"
+reference="sec:validation_num"}.
 
 ## Nœud spatial *vs* nœud temporel : précision sémantique {#sec:nodes}
 
@@ -957,8 +997,8 @@ compensation.</figcaption>
 </figure>
 
 Ce qu'on appelle upward swing of the vibration at the muzzle dans
-Kolbe `\cite{Kolbe,KolbeWeb}`{=latex} correspond précisément à ce *nœud
-temporel ascendant*. Dans le jargon des compétiteurs (méthodes
+Kolbe `\cite{Kolbe}`{=latex} correspond précisément à ce *nœud temporel
+ascendant*. Dans le jargon des compétiteurs (méthodes
 *ladder* `\cite{Audette}`{=latex} ou *OCW* `\cite{Newberry}`{=latex}),
 le node d'accord désigne plus largement une zone de *robustesse* de
 groupement, c'est-à-dire un plateau autour duquel un petit décalage de
@@ -968,48 +1008,58 @@ temporel ascendant --- où $\ddot\theta(L,t_b)$ est proche de zéro et
 $\dot\theta(L,t_b)$ stationne près de sa valeur extrémale, ce qui rend
 le tuning peu sensible aux fluctuations de $t_b$.
 
-## Confirmation expérimentale (Kolbe, 2015)
+## Confirmation expérimentale (Kolbe, 2015) {#sec:kolbe_exp}
 
-Kolbe `\cite{KolbeWeb}`{=latex} a vérifié directement le critère
-[\[eq:dthetaopt\]](#eq:dthetaopt){reference-type="eqref"
-reference="eq:dthetaopt"} sur un banc instrumenté mesurant l'angle de
-bouche par voie optique (polariseur croisé) avec une porte
-photo-détectrice repérant l'instant exact de sortie. Sur un canon Border
-de 26\", calibre .22 LR, munition Eley EPS Tenex, deux configurations
-sont comparées :
+Kolbe `\cite{Kolbe}`{=latex} a mesuré l'angle de bouche par voie optique
+--- une feuille polarisante fixée sous la bouche, éclairée vers des
+détecteurs polarisés à 45° --- avec une barrière photoélectrique
+repérant l'instant de sortie. Sur le banc de Border Barrels, un canon
+.22 LR de 26 pouces et 0,943 pouce de diamètre, dépassant de 17 pouces
+de sa bride, tire de l'Eley EPS Tenex à 50 m. Le banc n'est pas rigide :
+sa plaque de base fléchit au recul et laisse la bride basculer vers
+l'arrière (point 10 de la
+section [6](#sec:conclusions){reference-type="ref"
+reference="sec:conclusions"}). Deux configurations sont comparées :
 
 ::: center
-  Configuration               $\dot\theta(L,t_b)$ mesuré          Groupements en cible    
-  --------------------- -------------------------------------- -------------------------- --
-  Canon nu               $-9{,}4$ MOA/ms (bouche descendante)   cordon *vertical* marqué  
-  Canon + tuner 200 g    $+6{,}0$ MOA/ms (bouche ascendante)      groupements *ronds*     
+  Configuration               $\dot\theta(L,t_b)$ mesuré          Groupements en cible
+  --------------------- -------------------------------------- --------------------------
+  Canon nu               $-9{,}4$ MOA/ms (bouche descendante)   cordon *vertical* marqué
+  Canon + tuner 200 g    $+6{,}0$ MOA/ms (bouche ascendante)      groupements *ronds*
 :::
 
-La valeur $+6{,}0$ MOA/ms coïncide avec le critère
+Pour le canon nu, le taux de $-9{,}4$ MOA/ms s'obtient de deux façons
+indépendantes : sur la cible, par la pente de la hauteur d'impact en
+fonction de la vitesse mesurée (20 coups ; $0{,}041$ MOA par ft/s, dont
+Kolbe retranche les $0{,}016$ de la chute balistique avant de multiplier
+par son $\tau_v$), et au capteur, sur un seul coup. L'accord des deux
+corrobore au passage son $\tau_v$, qui sert à la conversion. Avec 200 g,
+Kolbe accorde le canon jusqu'à lire $+6{,}0$ MOA/ms à la sortie, la
+valeur que donne le critère
 [\[eq:dthetaopt\]](#eq:dthetaopt){reference-type="eqref"
-reference="eq:dthetaopt"} pour 50 m et la munition employée.
-L'élimination quasi-complète du cordonnement vertical confirme
-expérimentalement que le critère est non seulement nécessaire (signe)
-mais également suffisant (magnitude) lorsque les modes d'ordre supérieur
-restent faiblement excités.
+reference="eq:dthetaopt"} pour 50 m et sa munition, et les groupements
+deviennent ronds, aussi larges que hauts : la dispersion verticale due à
+la vitesse a disparu. C'est un essai unique, jugé à la forme des
+groupements ; il confirme le signe et l'ordre de grandeur du critère,
+non sa valeur au pour cent près.
 
 En particulier, Kolbe note que la *vitesse de translation verticale*
 $\dot y(L,t_b)$ de la bouche contribue de manière négligeable à la
 dispersion en cible, comparée à $\dot\theta(L,t_b)$ : c'est bien la
 *rotation* de la bouche, et non sa translation, qui détermine l'angle de
-lancement effectif. Ce constat justifie *a posteriori* le découpage
-d.d.l. (translation + rotation) du modèle MEF, et oriente le contrôle
-vers l'extraction de la composante rotationnelle au nœud terminal.
+lancement effectif. Ce constat justifie de retenir comme grandeur
+d'accord la rotation de bouche $\theta(L,t)$, que le modèle porte comme
+degré de liberté au nœud terminal.
 
 ## Validation par simulation MEF + Newmark-$\beta$ {#sec:validation_num}
 
-Le simulateur en `Julia` associé à ce document (`simulation.jl`)
+Le simulateur en `Julia` associé à ce document
+(annexe [8](#sec:scripts){reference-type="ref" reference="sec:scripts"})
 implémente l'ensemble du formalisme : assemblage MEF, encastrement,
-tuner, balistique intérieure *couplée* (la pression est intégrée depuis
-une loi de combustion, de sorte que la conservation de la quantité de
-mouvement est exacte par construction ; le profil « burnout » calé sur
-$\tau_v$ qu'employaient les versions antérieures est abandonné depuis le
-19 juillet 2026), excitation par moment de recul à la culasse
+tuner, balistique intérieure couplée
+(section [3.4](#sec:excitation){reference-type="ref"
+reference="sec:excitation"}, paragraphe (d)), excitation par le moment
+de recul appliqué à la culasse,
 $M(t) = p(t)\,A_\text{bore}\,h_\text{offset}$, charge mobile du
 projectile, amortissement de Rayleigh et schéma de Newmark-$\beta$. Le
 bras de levier $h_\text{offset}$ y vaut $62{,}5$ mm. C'est une grandeur
@@ -1022,21 +1072,18 @@ sur l'anneau de culasse d'une .270 Win, chapitre 4) : le moment
 $11{,}9$ mm, soit $\sim 9$ à $12$ mm une fois reporté en .22 LR par
 [\[eq:hoffset_phys\]](#eq:hoffset_phys){reference-type="eqref"
 reference="eq:hoffset_phys"}. Le rapport, de l'ordre de $\mathbf{6}$,
-*chiffre* ce que l'ossature encastrée omet --- la rotation d'ensemble de
-l'arme sous le recul. Adopter au contraire la valeur physique dans le
-modèle amputé le rend inutilisable : la cible dérivée ($6{,}88$ MOA/ms)
-n'est plus approchée, ni en masse ni en position. Le balayage
-systématique de `sensitivity_map.jl` généralise ce constat : sur quatre
-longueurs de canon et cinq amortissements, le bras de levier *requis*
-pour atteindre la cible reste compris entre $3{,}4$ et $14{,}3$ fois la
-cote physique. Aucun réglage ne referme cet écart, ce qui désigne un
-mécanisme absent plutôt qu'un paramètre mal choisi. Ce diagnostic a
-depuis été affiné (`sensitivity_coupled.jl`) : rendre ce mécanisme au
-modèle --- avec le tube du tuner traité en poutre élastique --- abaisse
-l'écart à $1{,}4$--$2{,}6$ fois selon l'amortissement, un quasi-manque
-et non un mur, la cible restant toutefois inatteinte à tout réglage
-physique. La seule grandeur confrontée à la mesure reste
-$\dot\theta(L,t_b)$.
+*chiffre* ce que l'ossature encastrée omet : la culasse libre de tourner
+avec l'arme sous le recul. Adopter au contraire la valeur physique dans
+le modèle encastré le rend inutilisable : la cible dérivée ($6{,}88$
+MOA/ms) n'est plus approchée, ni en masse ni en position. Un balayage
+systématique, sur quatre longueurs de canon et cinq amortissements,
+généralise ce constat : le bras de levier *requis* pour atteindre la
+cible reste compris entre $3{,}4$ et $14{,}3$ fois la cote physique.
+Aucun réglage ne referme cet écart, ce qui désigne un mécanisme absent
+plutôt qu'un paramètre mal choisi. Rendre ce mécanisme au modèle ---
+avec le tube du tuner traité en poutre élastique --- abaisse l'écart à
+$1{,}4$--$2{,}6$ fois selon l'amortissement : un quasi-manque, et non un
+mur. La seule grandeur confrontée à la mesure reste $\dot\theta(L,t_b)$.
 
 ![Réponse transitoire simulée pour la configuration nominale (tuner
 200 g monté à la bouche, $h_\text{offset} = 62{,}5$ mm). De haut en bas
@@ -1047,10 +1094,8 @@ pointillé indique la cible *dérivée* ($6{,}88$ MOA/ms). À $t_b$, cette
 configuration sans porte-à-faux donne $\dot\theta = +2{,}53$ MOA/ms ---
 le tuner a redressé le canon nu, qui vaut $-4{,}02$, jusqu'au bon signe,
 mais à un peu plus du tiers de la cible : c'est le porte-à-faux qui
-amène $\dot\theta$ près de celle-ci (jusqu'à $+6{,}51$ à $50$ mm). Sous
-la poutre d'Euler--Bernoulli, jusqu'au 10 décembre 2026, cette
-configuration donnait $-0{,}24$, et le signe restait négatif. Voir la
-réserve ci-dessous.](plot_tir_nominal.png){#fig:reponse_transitoire
+amène $\dot\theta$ près de celle-ci (jusqu'à $+6{,}51$ à $50$ mm). Voir
+la réserve ci-dessous.](plot_tir_nominal.png){#fig:reponse_transitoire
 width="0.85\\linewidth"}
 
 ![Balayage paramétrique sur la masse du tuner $m_t \in [0, 400]$ g
@@ -1068,56 +1113,46 @@ reference="sec:decomposition"}) ; (ii) $\theta(L,t_b)$ passe de $-155$
 décroît de façon monotone de 39,9 à 30,1 Hz (relation prévue par le
 quotient de Rayleigh, équation
 [\[eq:dwdmt\]](#eq:dwdmt){reference-type="eqref" reference="eq:dwdmt"}).
-La ligne horizontale est la cible *dérivée* ($6{,}88$ MOA/ms), et non
-celle de Kolbe, comme l'indiquait par erreur la légende des versions
-antérieures de la figure.](plot_balayage_tuner.png){#fig:balayage_tuner
+La ligne horizontale est la cible *dérivée* ($6{,}88$
+MOA/ms).](plot_balayage_tuner.png){#fig:balayage_tuner
 width="0.85\\linewidth"}
 
 #### Ce que le modèle prédit pour $\tau_v$, et ce qu'il ne faut pas lui faire dire.
 
-La balistique intérieure est désormais *couplée* : la pression est
-intégrée depuis une loi de combustion, la conservation de la quantité de
-mouvement est exacte par construction, et
-$\tau_v = -\partial t_b/\partial v_0$ cesse d'être un paramètre calé
-pour devenir une *prédiction*. Le modèle rend
-$\tau_v = 7{,}62\ \mu$s/(m/s) à sa longueur de canon ($660$ mm) et
-$t_b = 2{,}57$ ms. Il ne faut pas confondre cette valeur avec les
-$8{,}8$ mesurés par Kolbe : d'une part $\tau_v$ *dépend de la longueur
-de canon* ($7{,}07$ à $610$ mm, $8{,}74$ à $762$), or la longueur du
-banc de Kolbe n'est documentée nulle part ; d'autre part le profil «
-burnout » des versions antérieures, qui *semblait* reproduire $8{,}8$, y
-parvenait en étant calé pour cela --- c'est précisément l'erreur de
-cible empruntée corrigée dans le cadre de statut en tête de ce document.
-Ce qui est *réellement* validé, c'est la chaîne cinématique de Kolbe sur
-*ses* chiffres, par deux chemins indépendants (script
-`kolbe_validation.jl` : $0{,}016 \times 375 = 6{,}0$ MOA/ms retrouvé à
-$1\,\%$) --- une validation de la *théorie*, non de notre simulateur.
+La balistique intérieure étant couplée,
+$\tau_v = -\partial t_b/\partial v_0$ n'est pas un paramètre calé mais
+une *prédiction*. Le modèle rend $\tau_v = 7{,}62\ \mu$s/(m/s) et
+$t_b = 2{,}57$ ms à sa longueur de canon, 660 mm. C'est aussi la
+longueur du canon sur lequel Kolbe a mesuré $8{,}8$ : à longueur égale,
+le modèle sous-estime donc $\tau_v$ de 13 %. $\tau_v$ dépend bien de la
+longueur ($7{,}07$ à $610$ mm, $8{,}74$ à $762$ mm), mais ce n'est pas
+ce qui explique l'écart. Celui-ci relève de la balistique intérieure, et
+ne se referme pas en retouchant ses paramètres : sur 27 combinaisons du
+volume de chambre, du temps de combustion et de son exposant, $\tau_v$
+reste entre $7{,}59$ et $8{,}24\ \mu$s/(m/s). Ces 13 % bornent la
+précision de la cible : $6{,}88$ MOA/ms avec le $\tau_v$ du modèle,
+$6{,}0$ avec celui de Kolbe. La chaîne de Kolbe, elle, est cohérente sur
+ses propres chiffres (section [5.2](#sec:couplage){reference-type="ref"
+reference="sec:couplage"}) ; ce n'est pas une validation du simulateur.
 
 Ce qui demeure hors de portée est l'*amplitude absolue*. À
 $t_b = 2{,}57$ ms, le modèle encastré donne $\dot\theta(L,t_b)$ du bon
 *signe* --- négatif pour le canon nu ($-4{,}02$ MOA/ms, bouche
-descendante, comme les $-9{,}4$ mesurés par Kolbe), très sensible à la
-masse de bouche posée sans porte-à-faux (de $-7{,}5$ à 125 g à $+5{,}8$
-à 225 g ; $+2{,}53$ à 200 g, $+1{,}6$ à 400 g), porté à $+6{,}51$ en
-vissant un tuner de 200 g à $50$ mm --- mais insuffisant pour atteindre
-la cible *dérivée* de $6{,}88$ MOA/ms. Et ce déficit n'est pas un défaut
-de réglage : le balayage systématique de `sensitivity_map.jl`, sur
-quatre longueurs de canon et cinq amortissements, montre qu'atteindre la
-cible exigerait un bras de levier de $3{,}4$ à $14{,}3$ fois sa valeur
-physique, *sans exception*. C'est le symptôme, déjà rencontré, de la
-*rotation de corps rigide* absente du modèle encastré, non un défaut du
-profil balistique. Un modèle qui *contient* cette rotation
-(`sensitivity_coupled.jl`) le confirme et le quantifie : le manque n'y
-est plus que de $1{,}4$ à $2{,}6$ fois selon l'amortissement --- le «
-$3{,}4$--$14{,}3$ » mesurait donc surtout ce que l'encastrement omet. Il
-est d'ailleurs notable que le passage à la balistique couplée *améliore*
-l'accord qualitatif : à l'ancien $t_b \approx 2{,}5$ ms le canon nu
-ressortait *montant* (mauvais signe) ; au temps correct il ressort
-*descendant*, conforme à Kolbe.
+descendante, comme les $-9{,}4$ mesurés par Kolbe sur un montage, il est
+vrai, différent), très sensible à la masse de bouche posée sans
+porte-à-faux (de $-7{,}5$ à 125 g à $+5{,}8$ à 225 g ; $+2{,}53$ à
+200 g, $+1{,}6$ à 400 g), porté à $+6{,}51$ en vissant un tuner de 200 g
+à $50$ mm --- mais à $5\,\%$ sous la cible *dérivée* de $6{,}88$ MOA/ms,
+et avec un bras de levier effectif six fois trop grand. Ce manque de
+$5\,\%$ est plus petit que l'incertitude sur $\tau_v$ ; celui qui compte
+est l'écart au bras physique, de $3{,}4$ à $14{,}3$ fois sur le modèle
+encastré, de $1{,}4$ à $2{,}6$ fois sur un modèle qui contient la
+rotation d'ensemble de l'arme : le premier chiffre mesurait donc surtout
+ce que l'encastrement omet.
 
-Ce déficit d'amplitude est depuis *levé* par le modèle du fusil libre
-sur ses sacs (`harral_rifle_sweep.jl`, `kolbe_amplitude.jl`) : avec le
-moment de recul physiquement ancré
+Le modèle du fusil libre sur ses sacs lève ce déficit d'amplitude
+(annexe [8](#sec:scripts){reference-type="ref" reference="sec:scripts"})
+: avec le moment de recul physiquement ancré
 ($\int A_\text{bore}\,p\,dt = (1+\beta)\,m_p\,v$), le pic de
 $|\dot\theta|$ y atteint $\sim 5$ MOA/ms pour une hauteur d'âme d'un
 pouce, $\sim 10$ pour deux pouces --- l'ordre de grandeur de Kolbe, sans
@@ -1159,8 +1194,10 @@ contribution $$\mathbf{M}_\text{add} =
             m_t d & m_t d^2 + J_\text{cm}
         \end{bmatrix},
         \label{eq:masse_deportee}$$ où $J_\text{cm}$ est l'inertie
-propre du tuner autour de son centre de masse ; à $d = 0$ on retrouve la
-masse ponctuelle du modèle précédent.
+propre du tuner autour de son centre de masse ; à $d = 0$, on retrouve
+la masse et l'inertie de la
+section [3.3](#sec:assemblage){reference-type="ref"
+reference="sec:assemblage"}.
 
 ![Accord en position à masse fixe, pour deux masses encadrant la
 fourchette réelle (100 et 200 g). En haut : $\dot\theta(L,t_b)$ en
@@ -1185,9 +1222,7 @@ cible vers $d \approx 100$ mm à 100 g et vers $d \approx 50$ mm à 200 g
 requis --- plus la masse est légère, plus le sweet spot est éloigné de
 la bouche. Enfin, *l'optimum est large* dans les deux cas : la zone à
 moins de 1 MOA/ms de la cible couvre $40$ mm de course à 100 g ($85$ à
-$125$ mm) comme à 200 g ($30$ à $70$ mm). Sous la poutre
-d'Euler--Bernoulli, jusqu'au 10 décembre 2026, ces cotes étaient de
-$115$ et $65$ mm, le maximum de $6{,}39$. Masse et position forment
+$125$ mm) comme à 200 g ($30$ à $70$ mm). Masse et position forment
 ainsi un unique *espace d'accord*, le poids fixant la courbe et la
 position accordant dessus.
 
@@ -1221,45 +1256,41 @@ La section [5](#sec:cinematique){reference-type="ref"
 reference="sec:cinematique"} énonce la condition de compensation sous
 deux formes : un taux angulaire cible, mais aussi et surtout une *sortie
 au voisinage d'un nœud temporel ascendant*, là où $\theta = 0$ et où
-$\dot\theta$ est maximal. Une version antérieure de ce document
-affirmait ici que les deux formes *coïncident par quadrature*. **C'est
-faux, et l'erreur mérite d'être expliquée** : la quadrature est réelle,
-mais elle porte sur le *temps* --- à porte-à-faux fixé, $\dot\theta(t)$
-est bien maximal quand $\theta(t)$ passe par zéro. Elle ne dit rien du
-balayage en *position*, qui change à la fois l'amplitude et la phase du
-système. Le balayage le montre : $\dot\theta$ culmine vers $100$ mm
-quand $\theta$ ne s'annule qu'à $137$ mm. C'était une conflation entre
-deux quadratures, l'une temporelle et vraie, l'autre positionnelle et
-fausse --- et c'est elle qui faisait croire que régler sur le chiffre
-revenait à régler sur le nœud. Tant que l'excitation était supposée
-identique à chaque coup, l'écart restait sans conséquence visible ; dès
-lors qu'elle varie (point 12), il se paie, la sensibilité à cette
-variabilité étant proportionnelle à l'angle *absolu* $\theta(t_b)$. La
-cible dérivée vaut $6{,}88$ MOA/ms et $\dot\theta$ culmine à $6{,}52$ :
-elle n'est atteignable à *aucun* réglage, de sorte que  au plus proche 
-retombe sur le *maximum* de $\dot\theta$ --- $100$ mm à 100 g, $50$ mm à
-200 g --- qui n'est pas le nœud. Le simulateur de variabilité
-(`variability.jl`) chiffre l'écart à un **facteur 2,5** aux deux masses
-sur la dispersion prédite ($1{,}10$ contre $0{,}43$ mm d'écart-type à
-50 m à 100 g ; $0{,}94$ contre $0{,}38$ mm à 200 g, dont le minimum est
-à $75$ mm), le minimum de dispersion se trouvant à 100 g vers
-$\sim 130$ mm (fourchette et non cote : la position du nœud dépend de
-l'inertie propre du tuner, donc de son architecture --- le modèle décrit
-ici un ensemble tube à paroi mince, dont le rayon de giration découle de
-la masse installée, soit $\sim 2{,}8$ cm à 100 g et $\sim 5{,}0$ cm à
-200 g). Cette cote a déjà bougé plusieurs fois : une version antérieure
-annonçait $110$ mm, l'inertie du tuner y étant traitée comme une
-constante indépendante de la masse installée ; elle était de $140$ mm
-sous la poutre d'Euler--Bernoulli, jusqu'au 10 décembre 2026. Un tel
-porte-à-faux n'est réalisable qu'avec l'architecture à tube
-(Starik/Centra, tubes de 19 à 36 cm), non avec un corps vissé ; la
-flèche statique ajoutée est négligeable (quelques centièmes de
-millimètre). En revanche **la liaison ne peut plus être tenue pour
-rigide** : l'ensemble tube résonne entre $0{,}7$ et $1{,}6$ kHz pour 100
-à 200 g portés à 10 à 15 cm sur un tube acier (`flexible_tube.jl`), bien
-au-dessus du mode fondamental ($35$ Hz) --- ce dont une version
-antérieure concluait à la rigidité --- mais *dans* la bande des modes 3
-et 4 qui portent l'accord, ou juste au-dessus
+$\dot\theta$ est maximal. On pourrait croire que les deux coïncident,
+$\theta$ et $\dot\theta$ étant en quadrature. Mais la quadrature porte
+sur le *temps* --- à porte-à-faux fixé, $\dot\theta(t)$ est bien maximal
+quand $\theta(t)$ passe par zéro --- et ne dit rien du balayage en
+*position*, qui change à la fois l'amplitude et la phase du système. Le
+balayage le montre : $\dot\theta(t_b)$ culmine vers $100$ mm quand
+$\theta(t_b)$ ne s'annule qu'à $137$ mm. L'écart serait sans conséquence
+si l'excitation se répétait à l'identique d'un coup à l'autre ; elle
+varie (point 12 de la section [6](#sec:conclusions){reference-type="ref"
+reference="sec:conclusions"}), et la sensibilité à cette variabilité est
+proportionnelle à l'angle *absolu* $\theta(t_b)$. Avec la cible du
+modèle ($6{,}88$ MOA/ms), qu'aucun réglage n'atteint,  au plus proche 
+retombe sur le maximum de $\dot\theta$ --- $100$ mm à 100 g, $50$ mm à
+200 g --- qui n'est pas le nœud. Un tirage de Monte-Carlo sur la vitesse
+et sur l'amplitude de l'excitation chiffre l'écart à un **facteur 2,5**
+aux deux masses sur la dispersion prédite ($1{,}10$ contre $0{,}43$ mm
+d'écart-type à 50 m à 100 g ; $0{,}94$ contre $0{,}38$ mm à 200 g), le
+minimum de dispersion se trouvant vers $130$ mm à 100 g et $75$ mm à
+200 g. Avec le $\tau_v$ de Kolbe, la cible ($6{,}0$) serait atteinte
+deux fois sur la course. Du côté de la bouche (vers $83$ mm à 100 g,
+$31$ mm à 200 g), la dispersion vaudrait six à sept fois le minimum ; du
+côté opposé (vers $122$ et $71$ mm), $1{,}6$ et $1{,}3$ fois. Le
+minimum, lui, ne bouge guère ($135$ et $75$ mm) : le nœud reste le
+meilleur repère quel que soit $\tau_v$. Ces cotes sont des fourchettes :
+la position du nœud dépend de l'inertie propre du tuner, donc de son
+architecture. Le modèle décrit un ensemble tube à paroi mince, dont le
+rayon de giration découle de la masse installée ($\sim 2{,}8$ cm à 100 g
+et $\sim 5{,}0$ cm à 200 g). Un tel porte-à-faux n'est réalisable
+qu'avec l'architecture à tube (Starik/Centra, tubes de 19 à 36 cm), non
+avec un corps vissé ; la flèche statique ajoutée est négligeable
+(quelques centièmes de millimètre). En revanche **la liaison ne peut
+plus être tenue pour rigide** : l'ensemble tube résonne entre $0{,}7$ et
+$1{,}6$ kHz pour 100 à 200 g portés à 10 à 15 cm sur un tube acier, bien
+au-dessus du mode fondamental ($35$ Hz), mais *dans* la bande des
+modes 3 et 4 qui portent l'accord, ou juste au-dessus
 (section [4.3](#sec:decomposition){reference-type="ref"
 reference="sec:decomposition"}). Dans la bande qui compte, le tube
 possède donc sa propre dynamique, et le modéliser comme une masse
@@ -1267,12 +1298,10 @@ ponctuelle affectée d'une inertie devient injustifié : limite **non
 résolue**, propre à l'architecture à tube. Ce résultat conforte par
 ailleurs le *ladder tune* : le tireur qui balaie la course et retient le
 meilleur groupement trouve le nœud sans le calculer, là où viser un
-chiffre de taux angulaire l'en écarte. *Statut* : le mauvais placement
-découle du critère de la
-section [5](#sec:cinematique){reference-type="ref"
-reference="sec:cinematique"} et se lit sur le balayage ; son *coût*
-chiffré dépend en revanche du modèle de variabilité et de son paramètre
-le moins assuré --- prédiction testable, non validée.
+chiffre de taux angulaire peut l'en écarter. *Statut* : l'écart entre
+les deux critères se lit sur le balayage ; son *coût* chiffré dépend du
+modèle de variabilité et de son paramètre le moins assuré --- prédiction
+testable, non validée.
 
 #### Finesse du réglage.
 
@@ -1280,10 +1309,12 @@ Les pas relevés sur un tuner Starik/Centra --- porte-poids par crans de
 10 mm, réglage fin à 5 tours pour 2,5 mm, soit un pas de 0,5 mm ---
 correspondent, sur la courbe de la
 figure [7](#fig:balayage_position){reference-type="ref"
-reference="fig:balayage_position"}, à $\sim 0{,}01$ MOA/ms par tour près
-de l'optimum (jusqu'à $\sim 0{,}04$ dans la partie raide). La largeur de
-l'optimum, $\sim 40$ mm soit $\sim 80$ tours, explique qu'un *ladder
-tune* converge sans exiger une précision au tour près.
+reference="fig:balayage_position"} à 100 g, à $\sim 0{,}01$ MOA/ms par
+tour près de l'optimum, $\sim 0{,}04$ en bordure de la zone utile, et
+jusqu'à $0{,}14$ dans la partie la plus raide de la courbe, loin de la
+cible. La largeur de l'optimum, $\sim 40$ mm soit $\sim 80$ tours,
+explique qu'un *ladder tune* converge sans exiger une précision au tour
+près.
 
 # Conclusions pratiques pour le tireur {#sec:conclusions}
 
@@ -1321,21 +1352,22 @@ décalage de 0,1 ms sur $t_b$ ne représente que $0{,}35\,\%$ de la
 période fondamentale ($T_1 \approx 28$ ms au réglage), mais $5$ et
 $10\,\%$ des périodes des modes 3 et 4 qui portent l'accord
 ($T_3 \approx 1{,}9$ et $T_4 \approx 1{,}0$ ms) : de quoi déplacer
-sensiblement la phase de sortie sur laquelle repose le réglage. Tout
-nouveau lot doit donc faire l'objet d'un retuning systématique au pas de
-tuner (méthode *ladder tune* ou *Audette*).
+sensiblement la phase de sortie sur laquelle repose le réglage. Or
+0,1 ms correspond, par $\tau_v$, à un écart de vitesse moyenne d'une
+douzaine de m/s. Tout nouveau lot appelle donc un nouvel accord, en
+balayant la course du tuner à la manière du *ladder
+test* `\cite{Audette}`{=latex}.
 
 #### 4. Limites physiques.
 
 Le tuner ne supprime pas la dispersion intrinsèque de la munition : il
-convertit une dispersion verticale en un groupement réellement plus
-serré uniquement si
+ne retire la dispersion verticale due à la vitesse que dans la mesure où
 [\[eq:compensation\]](#eq:compensation){reference-type="eqref"
-reference="eq:compensation"} est vérifiée à $\pm$ quelques MOA/ms près.
-La dispersion horizontale, indépendante du couple
-($\Delta v_0,\, \theta_\text{out}$), n'est pas compensée. Le gain
+reference="eq:compensation"} est approchée : à 1 MOA/ms de la cible, il
+en laisse environ 15 %. La dispersion horizontale, indépendante du
+couple ($\Delta v_0,\, \theta_\text{out}$), n'est pas compensée. Le gain
 attendu en cible reste donc borné par les autres sources d'erreur (vent,
-plomb de balle, parallaxe, mire).
+défauts des balles, parallaxe, visée).
 
 #### 5. Les modes supérieurs, porteurs de l'accord.
 
@@ -1353,40 +1385,36 @@ section [3](#sec:math){reference-type="ref" reference="sec:math"}).
 Ensuite, le modèle suppose les modes 5 et au-delà amortis au point de ne
 presque rien apporter ; s'ils l'étaient moins, ils participeraient à
 l'accord, et les plages de réglage utiles se resserreraient (pour un
-tuner de 100 g, à $15$ mm au plus si $\zeta = 1\,\%$ sur les modes 5 à 7
---- $5$ mm sous Euler--Bernoulli ---, contre une quarantaine de
-millimètres ; à 200 g, elles garderaient cette largeur). Seule une
-mesure d'amortissement peut trancher.
+tuner de 100 g, à $15$ mm au plus si $\zeta = 1\,\%$ sur les modes 5
+à 7, contre une quarantaine de millimètres ; à 200 g, elles garderaient
+cette largeur). Seule une mesure d'amortissement peut trancher.
 
 #### 6. Domaine de validité : centerfire *vs* rimfire.
 
-Une réserve d'honnêteté, formulée par Kolbe
-lui-même `\cite{KolbeSim}`{=latex}, mérite d'être rapportée. Le
-*principe* de compensation positive
+Kolbe `\cite{KolbeSim}`{=latex} formule lui-même une réserve qui mérite
+d'être rapportée. Le *principe* de compensation positive
 (sections [1](#sec:intro){reference-type="ref" reference="sec:intro"}
 et [5](#sec:cinematique){reference-type="ref"
-reference="sec:cinematique"}) est général et fut d'abord établi pour le
-rimfire. En revanche, le *modèle d'excitation par moment impulsionnel de
-recul* retenu ici (et dans le simulateur de Kolbe) est avant tout
-pertinent pour les calibres *centerfire* : la courbe pression-temps y
-est longue ($\sim 1$ ms, pic $\sim 350$ MPa $\approx 50\,000$ psi,
-profil type .308 Win) et le recul élevé, si bien que le moment de recul
-domine effectivement la mise en vibration. Pour la *.22 LR*, l'impulsion
-de pression est si brève que, selon Kolbe, le moment de recul seul
-reproduit mal les vibrations observées : d'*autres* sources d'excitation
-(engagement dans les rayures, effet de poids du projectile mobile, jeux
-de l'assemblage) y prennent une part comparable. Notre modèle ne les
-intègre pas : des contributions (b) et (c) de la
+reference="sec:cinematique"}) est général, et c'est en rimfire qu'il l'a
+mesuré. Mais le *modèle d'excitation par moment de recul*, retenu ici
+comme dans son simulateur, a été conçu pour les calibres *centerfire*,
+dont la courbe pression-temps est plus longue (il la prend semblable à
+celle de la .308 Win, avec un pic de $\sim 50\,000$ psi, soit
+$\sim 345$ MPa) et le recul plus fort. Pour la *.22 LR*, écrit-il, la
+courbe pression-temps est trop brève pour qu'un modèle de ce type
+reproduise les vibrations, d'autres sources, non modélisées, semblant y
+compter ; et il conclut que son modèle ne convient pas au rimfire. Les
+candidates sont celles de la
 section [3.4](#sec:excitation){reference-type="ref"
-reference="sec:excitation"}, il ne retient que le poids du projectile,
-et les forces d'inertie de la balle comme l'effet Bourdon, chiffrés à
-part, changent $\dot\theta(L,t_b)$ de moins de $0{,}1$ MOA/ms. Ce
-document annonçait jusqu'au 2026-12-10 qu'il les intégrait
-partiellement. Les valeurs numériques rimfire avancées ici doivent donc
-être lues comme des *ordres de grandeur calibrés*, non comme des
-prédictions absolues. La validation expérimentale directe
-(section [5.5](#sec:validation_num){reference-type="ref"
-reference="sec:validation_num"}) reste la référence pour le rimfire.
+reference="sec:excitation"} --- forces d'inertie de la balle, effet
+Bourdon, couple des rayures --- auxquelles s'ajoutent les jeux de
+l'assemblage. Notre modèle ne retient que le poids du projectile ; les
+forces d'inertie de la balle comme l'effet Bourdon, chiffrés à part,
+changent $\dot\theta(L,t_b)$ de moins de $0{,}1$ MOA/ms. Les valeurs
+numériques rimfire avancées ici doivent donc être lues comme des *ordres
+de grandeur calibrés*, non comme des prédictions absolues ; la mesure
+directe de Kolbe (section [5.4](#sec:kolbe_exp){reference-type="ref"
+reference="sec:kolbe_exp"}) reste la référence pour le rimfire.
 
 #### 7. Un modèle planaire : vibration verticale seulement.
 
@@ -1457,23 +1485,24 @@ $0{,}183$ pouce ($\approx 4{,}6$ mm) avec 16 oz ($\approx 454$ g).
 L'interprétation est cohérente avec notre formalisme : ce canon nu place
 déjà, par sa géométrie (profil *reverse taper* flexible), la sortie de
 balle $t_b$ sur un flanc *ascendant* favorable de $\theta(L,t)$ ;
-alourdir la bouche ralentit la cinématique
+alourdir la bouche abaisse les fréquences
 [\[eq:dwdmt\]](#eq:dwdmt){reference-type="eqref" reference="eq:dwdmt"}
-et fait dériver $t_b$ vers un flanc *descendant*, où la combinaison
+et fait glisser la sortie vers un flanc *descendant*, où la combinaison
 devient additive (dispersion *aggravée*). On retiendra deux leçons
 pratiques : (i) le tuner ne *crée* pas la compensation, il ne fait que
-*déplacer* $t_b$ dans le cycle vibratoire --- si le canon est déjà bien
-placé, la meilleure position de tuner peut être « aucune masse », et son
-rôle se réduit à *réaccorder* après un changement de lot ou de distance
-(point 3 et point 8) ; (ii) une masse *légère*, à réglage plus fin, est
+*déplacer* la sortie dans le cycle vibratoire --- si le canon est déjà
+bien placé, la meilleure position de tuner peut être « aucune masse »,
+et son rôle se réduit à *réaccorder* après un changement de lot ou de
+distance (point 3 et point 8) ; (ii) --- c'est une inférence, non un
+résultat de Harral --- une masse *légère*, à réglage plus fin, est
 préférable à une masse lourde qui risque de « survoler » l'optimum d'un
 cran à l'autre. Harral confirme par ailleurs, sur la même étude, le
 caractère spécifique à la distance (point 8), un réglage à 50 yd ne
 restant pas optimal à 100 yd.
 
 *Réserve sur cette mise en garde.* Tout ce qui précède repose sur une
-source *unique et purement numérique*. Kolbe `\cite{KolbeSim}`{=latex}
---- qui, lui, a mesuré --- juge ce travail non confirmé :  His work has
+source *unique et purement numérique*. Kolbe `\cite{Kolbe}`{=latex} ---
+qui, lui, a mesuré --- juge ce travail non confirmé :  His work has
 lacked the experimental confirmation needed to verify his computer
 modelling, however.  Harral ne publie ni les données de son arme (un
 seul chiffre : 10,5 lb), ni ses fréquences propres, ni son
@@ -1505,7 +1534,7 @@ revanche, épauler ajoute de la masse effective et contraint la rotation
 : puisque l'amplitude varie comme $h_\text{cg}/m_r$
 [\[eq:hoffset_phys\]](#eq:hoffset_phys){reference-type="eqref"
 reference="eq:hoffset_phys"}, un accord établi en recul libre n'a aucune
-raison d'être optimal épaulé. Kolbe reste prudent ( if a small calibre
+raison d'être optimal épaulé. Kolbe reste prudent ( if small calibre
 rifle is gripped tightly or pulled hard into the shoulder then the
 recoil dynamics could be affected ) et ne l'a pas mesuré. En l'état des
 connaissances, la règle de prudence est donc : *accorder dans la
@@ -1515,35 +1544,30 @@ de tenue.
 #### 11. Une recréation infructueuse de l'étude de Harral.
 
 L'analyse du point 9 a été rejouée dans le cadre MEF de ce document ---
-poutre de Timoshenko (d'Euler--Bernoulli jusqu'au 10 décembre 2026) à
-*section variable* reproduisant le contour *reverse taper* d'Esten,
-réponse transitoire Newmark-$\beta$, puis la formule de point d'impact
-de Harral (projection de bouche $+$ vitesse verticale $\times$ temps de
-vol $-$ chute). La recréation *échoue*, et le diagnostic éclaire les
-limites du modèle encastré. Trois causes ont été identifiées, dont deux
-corrigées.
+poutre de Timoshenko à *section variable* reproduisant le contour
+*reverse taper* d'Esten, réponse transitoire Newmark-$\beta$, puis la
+formule de point d'impact de Harral (projection de bouche $+$ vitesse
+verticale $\times$ temps de vol $-$ chute). La recréation *échoue*, et
+le diagnostic éclaire les limites du modèle encastré. Trois causes
+l'expliquent.
 
 *(i) La projection de bouche de Harral n'est pas de la vibration, mais
-de la flèche statique* (corrigé). Sa page l'indique explicitement :
- Gravity is applied and the stock deforms as well as the barrel sag. 
-Ses $-1{,}32''\to-2{,}42''$ décrivent un canon s'affaissant sous le
-poids croissant du tuner, avant même le départ du coup. Le script
-n'appliquait initialement aucune gravité ; il applique désormais le
-poids propre du canon et du tuner et démarre à l'équilibre statique
-$\mathbf{U}_0 = \mathbf{K}_a^{-1}\mathbf{F}_\text{grav}$, donnant
-$-1{,}11 / -1{,}39 / -1{,}59 / -1{,}99''$ contre
+de la flèche statique.* Sa page l'indique explicitement :  Gravity is
+applied and the stock deforms as well as the barrel sage  (*sic*). Ses
+$-1{,}32''\to-2{,}42''$ décrivent un canon s'affaissant sous le poids
+croissant du tuner, avant même le départ du coup. Le calcul applique
+donc le poids propre du canon et du tuner et démarre à l'équilibre
+statique $\mathbf{U}_0 = \mathbf{K}_a^{-1}\mathbf{F}_\text{grav}$,
+donnant $-1{,}11 / -1{,}39 / -1{,}59 / -1{,}99''$ contre
 $-1{,}32 / -1{,}72 / -1{,}96 / -2{,}42''$ chez Harral : même tendance et
 même ordre de grandeur *sans aucun calage*, l'écart résiduel
-correspondant à la crosse, que Harral modélise et que ce script ignore.
+correspondant à la crosse, que Harral modélise et que ce calcul ignore.
 
-*(ii) La calibration comparait une amplitude dynamique à un nombre
-statique* (corrigé). Caler le pic de l'oscillation sur
-$\approx 1{,}5''$, c'est-à-dire sur la flèche *statique* de Harral,
-gonflait l'amplitude d'environ un ordre de grandeur. La flèche statique
-étant désormais produite par la gravité, ce calage a disparu --- mais il
-faut en tirer la conséquence : *plus rien, dans les données publiées par
-Harral, ne contraint l'amplitude dynamique*, devenue un paramètre libre
-assumé.
+*(ii) Rien, dans les données publiées par Harral, ne contraint
+l'amplitude dynamique.* La flèche statique étant produite par la
+gravité, cette amplitude devient un paramètre libre assumé. La caler sur
+la projection de bouche, c'est-à-dire sur une flèche statique, la
+gonflerait d'environ un ordre de grandeur.
 
 *(iii) Les conditions aux limites décrivent un autre système* (cause
 décisive, non résolue). Harral modélise le fusil entier, libre de
@@ -1560,22 +1584,18 @@ compensation mais un échantillonnage à un instant arbitraire, et la
 sortie ne peut être décalée pour rattraper la phase : à 315 m/s sur
 63 cm, le plancher absolu est de 2,0 ms.
 
-Ajuster l'amplitude ne corrige rien, comme l'a démontré l'ajout de la
-gravité. Avant correction, la dispersion calculée *décroissait* quand la
-bouche s'alourdissait ($0{,}148''$ nu $\to 0{,}085''$ à 16 oz) là où
-Harral la donne *croissante* ($0{,}091'' \to 0{,}183''$) : la conclusion
-physique opposée. Une fois l'amplitude ramenée à une valeur réaliste et
-la balistique interne corrigée (profil « burnout » alors en vigueur,
-$t_b = 2{,}69$ ms ; la conclusion est insensible au passage ultérieur à
-la balistique couplée), l'inversion disparaît et la dispersion se
-resserre autour de la valeur *non compensée* ---
-$0{,}161 / 0{,}169 / 0{,}170 / 0{,}169''$ pour les quatre masses, toutes
-voisines de $0{,}173''$, sans trace de la structure de Harral. Le
-système étant linéaire, ce résultat était prévisible : ce qui manque
-n'est pas un facteur d'échelle mais la *rotation de corps rigide* du
-fusil au recul. Il s'agit donc d'une lacune de modélisation, non d'une
-erreur d'implémentation --- lacune levée depuis par le modèle du fusil
-libre (section [5.5](#sec:validation_num){reference-type="ref"
+Ajuster l'amplitude ne corrige rien. Ramenée à une valeur réaliste, elle
+laisse la dispersion se resserrer autour de la valeur *non compensée*
+--- $0{,}161 / 0{,}169 / 0{,}170 / 0{,}169''$ pour les quatre masses,
+toutes voisines de $0{,}173''$, sans trace de la structure de Harral,
+qui la donne croissante avec la masse ($0{,}091'' \to 0{,}183''$). Ce
+calcul emploie une cinématique intérieure simplifiée ($t_b = 2{,}69$ ms
+à 1 035 ft/s), dont la conclusion ne dépend pas. Le système étant
+linéaire, ce résultat était prévisible : ce qui manque n'est pas un
+facteur d'échelle mais la *rotation de corps rigide* du fusil au recul.
+Il s'agit donc d'une lacune de modélisation, non d'une erreur
+d'implémentation --- lacune que lève le modèle du fusil libre
+(section [5.5](#sec:validation_num){reference-type="ref"
 reference="sec:validation_num"}).
 
 *Précisions de méthode.* La ligne « bouche rigide » ($0{,}173''$)
@@ -1624,18 +1644,20 @@ mécanisme, lui, se transpose.
 #### Synthèse des statuts.
 
 Les éléments réunis dans ce document sont de nature inégale et gagnent à
-être distingués : *mesuré* --- le principe de compensation positive et
-le critère de 6,0 MOA/ms (Kolbe, deux méthodes indépendantes
-concordantes) ; *calculé mais non validé* --- l'étude de Harral, d'où
-procède la mise en garde du point 9, et le rôle des modes 3 et 4 dans
-l'accord, qui dépend d'un amortissement non mesuré (point 5) ; *en
-échec* --- la recréation ci-dessus, faute de rotation d'ensemble ; *hors
-modèle* --- la vibration horizontale (point 7), l'excitation rimfire
-au-delà du seul moment de recul (point 6), et la variabilité de cette
-excitation d'un coup à l'autre, mesurée à $\pm 30\,\%$ (point 12). Le
-cisaillement de la poutre, que la théorie d'Euler--Bernoulli négligeait,
-est pris en compte depuis le 10 décembre 2026
-(section [3](#sec:math){reference-type="ref" reference="sec:math"}).
+être distingués : *mesuré* --- le principe de compensation positive
+(Kolbe : un canon accordé à 6,0 MOA/ms groupe rond, et le taux du canon
+nu se lit concordant sur la cible et au capteur) ; *mesuré, et en écart
+avec le modèle* --- $\tau_v$, 13 % au-dessus de la prédiction à longueur
+égale ; *calculé mais non validé* --- l'étude de Harral, d'où procède la
+mise en garde du point 9, et le rôle des modes 3 et 4 dans l'accord, qui
+dépend d'un amortissement non mesuré (point 5) ; *en échec* --- la
+recréation ci-dessus, faute de rotation d'ensemble ; *hors modèle* ---
+la vibration horizontale (point 7), l'excitation rimfire au-delà du seul
+moment de recul (point 6), et la variabilité de cette excitation d'un
+coup à l'autre, mesurée à $\pm 30\,\%$ (point 12). Le cisaillement et
+l'inertie de rotation de la section sont pris en compte (poutre de
+Timoshenko, section [3](#sec:math){reference-type="ref"
+reference="sec:math"}).
 
 # Cas de l'arme à air précomprimée (PCP) {#sec:pcp}
 
@@ -1704,13 +1726,15 @@ réaliste, et viser $\dot\theta(L,t_b) \approx 0$.
 
 #### Résultats.
 
-Cette structure est implémentée dans `pcp_tuner.jl`. Elle exploite une
-propriété qui rend le calcul possible malgré l'excitation inconnue : le
-système étant linéaire, la *position* des sweet spots ($\dot\theta = 0$)
-ne dépend que de la réponse unitaire --- modes propres et temps de
-sortie ---, non de l'amplitude de l'excitation. On peut donc prédire *à
-quel réglage* la bouche devient stationnaire sans mesurer la frappe du
-marteau ; seule la *profondeur* du gain reste hors de portée.
+Cette structure est implémentée dans un script distinct
+(annexe [8](#sec:scripts){reference-type="ref"
+reference="sec:scripts"}). Elle exploite une propriété qui rend le
+calcul possible malgré l'excitation inconnue : le système étant
+linéaire, la *position* des sweet spots ($\dot\theta = 0$) ne dépend que
+de la réponse unitaire --- modes propres et temps de sortie ---, non de
+l'amplitude de l'excitation. On peut donc prédire *à quel réglage* la
+bouche devient stationnaire sans mesurer la frappe du marteau ; seule la
+*profondeur* du gain reste hors de portée.
 
 Le calcul corrige une idée reçue : on se représente volontiers un «
 peigne » de sweet spots rapprochés. Le *whip* oscille certes vite dans
@@ -1745,7 +1769,55 @@ simultanément --- même piège méthodologique qu'en .22 LR. Enfin, la
 profondeur du bénéfice dépend de l'amplitude d'excitation, non mesurée :
 le modèle donne le *où*, non le *combien*.
 
-# Bibliographie {#bibliographie .unnumbered}
+# Calculs de contrôle {#sec:scripts}
+
+Les chiffres de ce document sortent du simulateur et de calculs séparés,
+publiés avec lui (<https://github.com/fbastin/barrel-tuner-sim>) :
+
+::: center
+  --------------------------------------------------------------------
+  Script                     Ce qu'il calcule
+  -------------------------- -----------------------------------------
+  `simulation.jl`            modèle de référence : modes propres, tir
+                             nominal, balayages en masse et en
+                             position, figures
+
+  `beam_element.jl`          élément de poutre de Timoshenko (raideur,
+                             masse, fonctions de forme)
+
+  `timoshenko_check.jl`      contrôle de l'élément ; écart entre
+                             poutres de Timoshenko et
+                             d'Euler--Bernoulli
+
+  `modal_decomposition.jl`   part de chaque mode dans
+                             $\dot\theta(L,t_b)$ ; sensibilité à
+                             l'amortissement
+
+  `bourdon_check.jl`         forces d'inertie de la balle et effet
+                             Bourdon
+
+  `sensitivity_map.jl`       bras de levier requis selon la longueur
+                             et l'amortissement (modèle encastré)
+
+  `sensitivity_coupled.jl`   même question, avec la rotation de l'arme
+                             et un tube de tuner élastique
+
+  `harral_rifle_sweep.jl`    fusil libre sur ses sacs
+
+  `kolbe_amplitude.jl`       amplitude du taux angulaire du fusil
+                             libre
+
+  `variability.jl`           dispersion prédite avec une excitation
+                             variable d'un coup à l'autre
+
+  `flexible_tube.jl`         résonance propre d'un tuner à tube
+
+  `harral_a22lr.jl`          recréation de l'étude de Harral, culasse
+                             encastrée
+
+  `pcp_tuner.jl`             accord d'un tuner d'arme à air
+  --------------------------------------------------------------------
+:::
 
 ::: thebibliography
 9
@@ -1777,10 +1849,8 @@ Seule source mesurant l'*excitation* elle-même (jauges de contrainte à
 l'anneau de culasse, accéléromètre à la bouche), en centerfire.
 
 G. Kolbe, *Using barrel vibrations to tune a barrel --- The Vibrations
-of a Barrel Tuned for Positive Compensation*, Border Barrels, 2015.
-
-G. Kolbe, *The Vibrations of a Barrel Tuned for Positive Compensation*
-(article en ligne, mise à jour du 18 novembre 2015),\
+of a Barrel Tuned for Positive Compensation*, Border Barrels (article en
+ligne, mise à jour du 18 novembre 2015),\
 <http://www.geoffrey-kolbe.com/articles/rimfire_accuracy/tuning_a_barrel.htm>.
 
 G. Kolbe, *Barrel Vibrations Simulator* (modèle « lumped parameter » par
@@ -1803,6 +1873,13 @@ A. Harral, *Al's 22LR --- Barrel Tuner Analysis* (étude par éléments
 finis d'un tuner de bouche sur carabine benchrest .22 LR, en ligne,
 consulté en juillet 2026),\
 <https://varmintal.com/a22lr.htm>.
+
+D. O'Neil, *The Optimization of Rifle Barrel Harmonics*, mémoire de
+master, Université du Vermont, 2022,\
+<https://hdl.handle.net/20.500.14849/3546>.
+
+R. L. McCoy, *Aerodynamic Characteristics of Caliber .22 Long Rifle
+Match Ammunition*, BRL-MR-3877, Ballistic Research Laboratory, 1990.
 
 N. M. Newmark, *A Method of Computation for Structural Dynamics*, ASCE
 Journal of the Engineering Mechanics Division, 85(3), pp. 67--94, 1959.
