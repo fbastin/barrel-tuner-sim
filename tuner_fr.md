@@ -1874,11 +1874,14 @@ A. Mallock, *Vibrations of Rifle Barrels*, Proceedings of the Royal
 Society, Vol. 68, p. 327, 1901.\
 <https://www.tireur.org/articles/Mall01.pdf>.
 
-C. Audette, *It Ain't Necessarily So*, dans *High-Power Rifle Shooting*,
-vol. III, NRA (National Championship Training Clinics Manual Series) :
-méthode dite du *ladder* (vingt cartouches, un coup par charge, lu sur
-cible à 300 yards), d'après R. Constantine, *Incremental Load
-Development Method*, *Precision Shooting Annual*, 1997.
+C. Audette, *It Ain't Necessarily So*, conférence publiée dans
+*High-Power Rifle Shooting*, vol. III, NRA (National Championship
+Training Clinics Manual Series), lue dans une retranscription : le -shot
+system , qu'Audette ne revendique pas, un coup par charge par pas de
+0,3 grain, lu sur cible à 300 yards. Méthode appliquée par R.
+Constantine, *Incremental Load Development Method*, *Precision Shooting
+Annual*, 1997,\
+<https://www.whiteoakarmament.com/pub/media/blog/It_Aint_necessarily_so_2.pdf>.
 
 D. Newberry, *The Optimal Charge Weight (OCW) Method* --- groupes de
 trois coups par incréments de charge, tirés en rotation, à distinguer du
