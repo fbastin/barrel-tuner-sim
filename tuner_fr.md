@@ -125,9 +125,11 @@ reference="sec:excitation"} comme le moment d'excitation $M_0(t)$.
 L'idée, avancée dès 1901 par A. Mallock `\cite{Mallock}`{=latex} et
 reprise pour le tir moderne par G. Kolbe (Border
 Barrels) `\cite{Kolbe}`{=latex}, est d'*exploiter* ces vibrations plutôt
-que de les subir. Si l'on parvient à régler le canon de sorte que la
-bouche soit en train de *monter* au moment précis où la balle en sort,
-alors :
+que de les subir. Le *Textbook of Small Arms* britannique de 1929 la
+nomme *compensation* et en rapporte un cas observé sur le fusil de
+service à Bisley en 1920 `\cite{TSA1929}`{=latex}. Si l'on parvient à
+régler le canon de sorte que la bouche soit en train de *monter* au
+moment précis où la balle en sort, alors :
 
 -   une balle **rapide** sort un peu *en avance* : à ce moment, le canon
     n'a pas encore eu le temps de beaucoup remonter, et la balle est
@@ -1873,6 +1875,10 @@ G. Kolbe, *Barrel Vibrations Simulator* (modèle « lumped parameter » par
 A. Mallock, *Vibrations of Rifle Barrels*, Proceedings of the Royal
 Society, Vol. 68, p. 327, 1901.\
 <https://www.tireur.org/articles/Mall01.pdf>.
+
+War Office, *Textbook of Small Arms*, HMSO, Londres, 1929, p. 55--56 («
+compensation » ; la munition Mark VII à Bisley en 1920).\
+<https://www.tireur.org/books/libres/textbook_of_small_arms_1929.pdf>.
 
 C. Audette, *It Ain't Necessarily So*, conférence publiée dans
 *High-Power Rifle Shooting*, vol. III, NRA (National Championship
