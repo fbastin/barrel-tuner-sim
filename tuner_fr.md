@@ -1908,7 +1908,7 @@ Match Ammunition*, BRL-MR-3877, Ballistic Research Laboratory, 1990.
 
 Tec-Hro, *Starik carbon tube* (fiche du fabricant : longueurs de 19 et
 32 cm, ensemble d'environ 200 g, consultée en décembre 2026),\
-<https://tec-hro.de/schiesssport/en/barrel-tube/326-starik-carbon-tube.html>.
+<https://tec-hro.de/schiesssport/en/barrel-sleeve-barrel-extension/326-starik-carbon-tube.html>.
 
 Warwickshire Armourers Rifle and Pistol Club, *CENTRA 'Starik' Barrel
 Tuner* (essai dans les installations d'Eley : porte-poids par crans de
